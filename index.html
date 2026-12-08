@@ -726,14 +726,9 @@
           <input class="dialog-input" id="authEmailUsername" maxlength="24" placeholder="Например, alex_neo" autocomplete="username" pattern="[A-Za-z0-9_]{3,24}" required>
           <div class="field-help">3–24 символа: латинские буквы, цифры и подчёркивание.</div>
         </div>
-        <div id="authCodeFields" hidden>
-          <label class="field-label" for="authEmailCode">Код из письма</label>
-          <input class="dialog-input auth-code" id="authEmailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{6,8}" placeholder="••••••" aria-describedby="authEmailHelp" disabled>
-          <div class="field-help" id="authEmailHelp">Введите код из письма — обычно он состоит из 6 цифр. Проверьте папку «Спам», если письма нет.</div>
-        </div>
         <div class="dialog-error" id="emailAuthError" role="status" aria-live="polite"></div>
-        <button class="primary-button" id="emailAuthSubmit" type="submit">Отправить код</button>
-        <button class="auth-switch" id="emailAuthResendButton" type="button" hidden>Отправить код повторно</button>
+        <button class="primary-button" id="emailAuthSubmit" type="submit">Отправить ссылку</button>
+        <button class="auth-switch" id="emailAuthResendButton" type="button" hidden>Отправить ссылку повторно</button>
         <button class="auth-switch" id="emailAuthBackButton" type="button">← Назад к способам входа</button>
       </form>
       <p class="auth-security">Войти по почте можно бесплатно. Гостевой профиль хранится в данных этого браузера.</p>
@@ -1115,8 +1110,8 @@
     let groupCreationMode = false;
     let callHistoryRows = [];
     let pushRegistration = null;
-    let emailCodeSent = false;
-    let emailCodeAddress = "";
+    let emailLinkSent = false;
+    let emailLinkAddress = "";
     let emailResendSeconds = 0;
     let emailResendTimer = null;
     let isPremiumActive = false;
@@ -2940,21 +2935,18 @@
       document.querySelector(".auth-divider").hidden = true;
       document.getElementById("emailAuthForm").hidden = false;
       document.getElementById("authTitle").textContent = "Войти по почте";
-      document.getElementById("authDescription").textContent = "Укажите электронную почту — отправим одноразовый код для входа или создания аккаунта.";
+      document.getElementById("authDescription").textContent = "Укажите электронную почту — отправим ссылку для входа или создания аккаунта.";
       document.getElementById("authEmail").focus();
     });
 
     document.getElementById("emailAuthBackButton").addEventListener("click", () => {
-      emailCodeSent = false;
-      emailCodeAddress = "";
+      emailLinkSent = false;
+      emailLinkAddress = "";
       resetEmailResendCooldown();
-      document.getElementById("authEmailCode").value = "";
-      document.getElementById("authEmailCode").disabled = true;
-      document.getElementById("authEmailCode").required = false;
       document.getElementById("authEmailUsername").required = true;
-      document.getElementById("authCodeFields").hidden = true;
       document.getElementById("authEmailNameField").hidden = false;
-      document.getElementById("emailAuthSubmit").textContent = "Отправить код";
+      document.getElementById("emailAuthSubmit").textContent = "Отправить ссылку";
+      document.getElementById("emailAuthSubmit").hidden = false;
       document.getElementById("emailAuthResendButton").hidden = true;
       document.getElementById("authEmail").readOnly = false;
       document.getElementById("emailAuthForm").hidden = true;
@@ -2967,13 +2959,20 @@
       document.getElementById("authDisplayName").focus();
     });
 
-    async function requestEmailCode(email) {
+    async function requestEmailLink(email) {
       const displayName = document.getElementById("authEmailDisplayName").value.trim() || email.split("@")[0];
       const username = normalizeAuthUsername("authEmailUsername", "emailAuthError");
       if (!username) throw new Error("Проверьте имя пользователя.");
+      const redirectUrl = new URL("./", window.location.href);
+      const returnPath = new URLSearchParams(window.location.search).get("next");
+      if (returnPath) redirectUrl.searchParams.set("next", returnPath);
       const { error } = await supabaseClient.auth.signInWithOtp({
         email,
-        options: { shouldCreateUser: true, data: { display_name: displayName, username } }
+        options: {
+          shouldCreateUser: true,
+          data: { display_name: displayName, username },
+          emailRedirectTo: redirectUrl.toString()
+        }
       });
       if (error) throw error;
     }
@@ -2981,44 +2980,26 @@
     document.getElementById("emailAuthForm").addEventListener("submit", async event => {
       event.preventDefault();
       const email = document.getElementById("authEmail").value.trim().toLowerCase();
-      const codeInput = document.getElementById("authEmailCode");
       const submit = document.getElementById("emailAuthSubmit");
       setError("emailAuthError", "");
       document.getElementById("emailAuthError").classList.remove("auth-success");
       submit.disabled = true;
       try {
         if (!supabaseClient) throw new Error("Не удалось подключиться к Supabase. Проверьте интернет и обновите страницу.");
-        if (!emailCodeSent) {
-          await requestEmailCode(email);
-          emailCodeSent = true;
-          emailCodeAddress = email;
+        if (!emailLinkSent) {
+          await requestEmailLink(email);
+          emailLinkSent = true;
+          emailLinkAddress = email;
           document.getElementById("authEmail").readOnly = true;
           document.getElementById("authEmailNameField").hidden = true;
           document.getElementById("authEmailUsername").required = false;
-          document.getElementById("authCodeFields").hidden = false;
-          codeInput.disabled = false;
-          codeInput.required = true;
-          submit.textContent = "Подтвердить код";
+          submit.hidden = true;
           document.getElementById("emailAuthResendButton").hidden = false;
           startEmailResendCooldown();
           document.getElementById("authTitle").textContent = "Проверьте почту";
-          document.getElementById("authDescription").textContent = `Мы отправили код на ${email}. Введите его ниже, чтобы продолжить.`;
-          codeInput.focus();
+          document.getElementById("authDescription").textContent = `Мы отправили ссылку на ${email}. Откройте последнее письмо в этом браузере, чтобы войти. Проверьте папку «Спам», если письма нет.`;
           document.getElementById("emailAuthError").classList.add("auth-success");
-          setError("emailAuthError", `Код отправлен на ${email}. Проверьте также папку «Спам».`);
-        } else {
-          if (email !== emailCodeAddress) throw new Error("Адрес изменился. Вернитесь назад и запросите новый код.");
-          const { data, error } = await supabaseClient.auth.verifyOtp({
-            email,
-            token: codeInput.value.trim(),
-            type: "email"
-          });
-          if (error) throw error;
-          if (!data.user) throw new Error("Код подтверждён, но аккаунт не вернулся. Попробуйте войти снова.");
-          const username = document.getElementById("authEmailUsername").value.trim().replace(/^@/, "").toLowerCase();
-          await saveRegisteredUsername(data.user, username);
-          await handleSignedIn(data.user);
-          finishAuthRedirect();
+          setError("emailAuthError", `Ссылка отправлена на ${email}. Откройте её в этом браузере.`);
         }
       } catch (error) {
         console.error("Не удалось выполнить вход по email:", error);
@@ -3026,10 +3007,6 @@
       } finally {
         submit.disabled = false;
       }
-    });
-
-    document.getElementById("authEmailCode").addEventListener("input", event => {
-      event.target.value = event.target.value.replace(/\D/g, "").slice(0, 8);
     });
 
     function startEmailResendCooldown(seconds = 60) {
@@ -3045,7 +3022,7 @@
           emailResendTimer = null;
           emailResendSeconds = 0;
           button.disabled = false;
-          button.textContent = "Отправить код повторно";
+          button.textContent = "Отправить ссылку повторно";
           return;
         }
         button.textContent = `Повторить через ${emailResendSeconds} с`;
@@ -3058,7 +3035,7 @@
       emailResendSeconds = 0;
       const button = document.getElementById("emailAuthResendButton");
       button.disabled = false;
-      button.textContent = "Отправить код повторно";
+      button.textContent = "Отправить ссылку повторно";
     }
 
     document.getElementById("emailAuthResendButton").addEventListener("click", async event => {
@@ -3070,18 +3047,16 @@
       button.disabled = true;
       try {
         if (!supabaseClient) throw new Error("Не удалось подключиться к Supabase. Проверьте интернет и обновите страницу.");
-        if (!emailCodeSent || email !== emailCodeAddress) {
-          throw new Error("Вернитесь назад и запросите код для актуального адреса почты.");
+        if (!emailLinkSent || email !== emailLinkAddress) {
+          throw new Error("Вернитесь назад и запросите ссылку для актуального адреса почты.");
         }
-        await requestEmailCode(email);
-        document.getElementById("authEmailCode").value = "";
+        await requestEmailLink(email);
         errorElement.classList.add("auth-success");
-        setError("emailAuthError", `Новый код отправлен на ${email}. Проверьте также папку «Спам».`);
-        document.getElementById("authEmailCode").focus();
+        setError("emailAuthError", `Новая ссылка отправлена на ${email}. Откройте последнее письмо в этом браузере.`);
         startEmailResendCooldown();
       } catch (error) {
-        console.error("Не удалось повторно отправить код:", error);
-        setError("emailAuthError", error.message || "Не удалось отправить код повторно.");
+        console.error("Не удалось повторно отправить ссылку:", error);
+        setError("emailAuthError", error.message || "Не удалось отправить ссылку повторно.");
       } finally {
         if (emailResendSeconds === 0) button.disabled = false;
       }
