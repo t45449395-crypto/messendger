@@ -143,6 +143,30 @@
     .sidebar-tab { flex: 1; padding: 9px 12px; border: 0; border-radius: 12px; background: transparent; color: #aab7c3; cursor: pointer; }
     .sidebar-tab:hover { background: #ffffff0d; }
     .sidebar-tab.active { background: var(--outgoing); color: white; }
+    .story-rail { display: flex; flex: 0 0 auto; gap: 8px; padding: 2px 12px 12px; overflow-x: auto; scrollbar-width: none; }
+    .story-rail[hidden] { display: none; }
+    .story-create, .story-user { display: grid; width: 62px; flex: 0 0 62px; justify-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: #dce5ed; cursor: pointer; }
+    .story-items { display: flex; gap: 8px; }
+    .story-ring { display: grid; width: 50px; height: 50px; place-items: center; padding: 3px; border: 2px solid #e6bd68; border-radius: 50%; background: #17212d; }
+    .story-ring img, .story-ring span { display: grid; width: 100%; height: 100%; place-items: center; border-radius: 50%; background: linear-gradient(145deg, #5689b7, #9a6f9c); color: white; font-size: 15px; object-fit: cover; }
+    .story-create .story-ring { border-style: dashed; border-color: #9eacba; color: #dce5ed; font-size: 23px; }
+    .story-label { width: 62px; overflow: hidden; color: #aab7c3; font-size: 10px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+    .display-name-effect { display: inline-block; }
+    .display-name-effect--sparkle { animation: name-sparkle 2s ease-in-out infinite; }
+    .display-name-effect--bounce { animation: name-bounce 1.8s ease-in-out infinite; }
+    .display-name-effect--rainbow { animation: name-rainbow 4s linear infinite; }
+    @keyframes name-sparkle { 0%, 100% { text-shadow: 0 0 0 transparent; } 50% { text-shadow: 0 0 10px #f4d089; } }
+    @keyframes name-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+    @keyframes name-rainbow { 0%, 100% { color: #f0c578; } 33% { color: #f28aa8; } 66% { color: #7bc8ed; } }
+    .story-viewer { position: relative; display: flex; width: min(420px, 100%); min-height: min(650px, calc(100dvh - 40px)); flex-direction: column; overflow: hidden; border: 1px solid #ffffff20; border-radius: 20px; background: #101721; box-shadow: 0 24px 80px #0009; }
+    .story-viewer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; }
+    .story-viewer-name { min-width: 0; overflow: hidden; font-size: 13px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .story-viewer-image { display: grid; min-height: 250px; flex: 1; place-items: center; background: #080d13; }
+    .story-viewer-image img { display: block; max-width: 100%; max-height: min(62dvh, 520px); object-fit: contain; }
+    .story-viewer-body { padding: 16px; color: #f1f4f7; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .story-viewer-nav { display: flex; justify-content: space-between; padding: 10px 15px 14px; }
+    .story-viewer-nav button { min-height: 38px; padding: 0 13px; border: 1px solid #ffffff1a; border-radius: 10px; background: #ffffff0b; cursor: pointer; }
+    .story-upload { width: 100%; padding: 8px; border: 1px solid #ffffff18; border-radius: 10px; background: #ffffff06; color: #bdc9d4; }
     .call-history-list[hidden], .chat-list[hidden], .filters[hidden] { display: none; }
     .call-history-list { flex: 1; overflow: auto; padding: 0 10px 12px; }
     .call-history-item { display: flex; align-items: center; gap: 9px; margin: 4px 0; padding: 8px; border: 1px solid transparent; border-radius: 12px; background: #ffffff05; }
@@ -767,6 +791,12 @@
         <button class="filter" data-filter="personal">Личные</button>
         <button class="filter" data-filter="groups">Группы</button>
       </nav>
+      <section class="story-rail" id="storyRail" aria-label="Истории" hidden>
+        <button class="story-create" id="createStoryButton" type="button" hidden aria-label="Добавить историю">
+          <span class="story-ring" aria-hidden="true">+</span><span class="story-label">Моя история</span>
+        </button>
+        <div class="story-items" id="storyItems"></div>
+      </section>
       <section class="chat-list" id="chatList" aria-label="Чаты"></section>
       <section class="call-history-list" id="callHistoryList" aria-label="История звонков" hidden>
         <div class="notification-settings">
@@ -888,6 +918,7 @@
         <ul class="premium-benefits">
           <li class="premium-benefit"><span class="premium-check" aria-hidden="true">✦</span><span>Четыре темы Kastom: золотая, розовая, океаническая и лесная.</span></li>
           <li class="premium-benefit"><span class="premium-check" aria-hidden="true">✦</span><span>Цвет акцента, фон переписки и компактный режим.</span></li>
+          <li class="premium-benefit"><span class="premium-check" aria-hidden="true">✦</span><span>Истории на 24 часа и анимированное оформление имени.</span></li>
           <li class="premium-benefit"><span class="premium-check" aria-hidden="true">✦</span><span>Анимация сообщений и три набора звуков уведомлений.</span></li>
           <li class="premium-benefit"><span class="premium-check" aria-hidden="true">✦</span><span>Ранний доступ к новым вариантам оформления.</span></li>
           <li class="premium-benefit"><span class="premium-check" aria-hidden="true">✦</span><span>Активация после ручной проверки заявки владельцем.</span></li>
@@ -903,6 +934,47 @@
         <div class="dialog-actions">
           <button class="primary-button" id="premiumRequestButton" type="button">Запросить ручную активацию</button>
         </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="createStoryModal" role="dialog" aria-modal="true" aria-labelledby="createStoryTitle">
+    <form class="dialog" id="createStoryForm">
+      <div class="dialog-head">
+        <span class="dialog-title" id="createStoryTitle">Новая история</span>
+        <button class="icon-button" type="button" data-close="createStoryModal" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <label class="field-label" for="storyBodyInput">Текст</label>
+        <textarea class="dialog-input" id="storyBodyInput" maxlength="280" rows="4" placeholder="Что у вас нового?"></textarea>
+        <label class="field-label" for="storyImageInput">Фото (необязательно)</label>
+        <input class="story-upload" id="storyImageInput" type="file" accept="image/jpeg,image/png,image/webp">
+        <div class="field-help">JPG, PNG или WebP · до 5 МБ · до 10 активных историй · срок 24 часа</div>
+        <div class="dialog-error" id="storyCreateError" role="status" aria-live="polite"></div>
+        <div class="dialog-actions">
+          <button class="text-button" type="button" data-close="createStoryModal">Отмена</button>
+          <button class="primary-button" id="publishStoryButton" type="submit">Опубликовать</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="modal-backdrop" id="storyViewerModal" role="dialog" aria-modal="true" aria-labelledby="storyViewerName">
+    <section class="story-viewer">
+      <div class="story-viewer-head">
+        <span class="story-viewer-name" id="storyViewerName"></span>
+        <button class="icon-button" type="button" data-close="storyViewerModal" aria-label="Закрыть историю">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="story-viewer-image" id="storyViewerImage" hidden></div>
+      <p class="story-viewer-body" id="storyViewerBody"></p>
+      <div class="story-viewer-nav">
+        <button id="previousStoryButton" type="button">Назад</button>
+        <span id="storyViewerCounter" aria-live="polite"></span>
+        <button id="nextStoryButton" type="button">Далее</button>
       </div>
     </section>
   </div>
@@ -1118,10 +1190,18 @@
     let callHistoryRows = [];
     let pushRegistration = null;
     let passwordAuthMode = "login";
+    let activeStories = [];
+    let storyViewerItems = [];
+    let storyViewerIndex = 0;
+    let activeStoryChannel = null;
+    let storyViewerRequest = 0;
+    let storyCleanupDone = false;
+    let storyExpiryTimer = null;
     let isPremiumActive = false;
     let isAppOwner = false;
     let activePremiumRequestsChannel = null;
     const THEME_PREFERENCE_KEY = "kastom-theme";
+    const DISPLAY_NAME_EFFECTS = new Set(["none", "sparkle", "bounce", "rainbow"]);
     const AVAILABLE_THEMES = ["blue", "violet", "mint", "gold", "rose", "ocean", "forest"];
     const PREMIUM_THEMES = ["gold", "rose", "ocean", "forest"];
     const THEME_META_COLORS = { blue: "#17212b", violet: "#201a34", mint: "#142b28", gold: "#30291e", rose: "#30232a", ocean: "#1b303a", forest: "#263426" };
@@ -1302,6 +1382,11 @@
       return currentProfile?.display_name || currentUser?.user_metadata?.display_name || "Пользователь";
     }
 
+    function renderDisplayName(name, effect = "none") {
+      const safeEffect = DISPLAY_NAME_EFFECTS.has(effect) ? effect : "none";
+      return `<span class="display-name-effect display-name-effect--${safeEffect}">${safeText(name)}</span>`;
+    }
+
     function getChatTime(value) {
       if (!value) return "";
       const date = new Date(value);
@@ -1316,7 +1401,7 @@
     async function loadProfile() {
       const { data, error } = await supabaseClient
         .from("profiles")
-        .select("id, username, display_name, about, status, avatar_color, avatar_url")
+        .select("id, username, display_name, display_name_effect, about, status, avatar_color, avatar_url")
         .eq("id", currentUser.id)
         .maybeSingle();
       if (error) throw error;
@@ -1330,9 +1415,10 @@
         .insert({
           id: currentUser.id,
           display_name: displayName,
+          display_name_effect: "none",
           username: `guest_${currentUser.id.replace(/-/g, "").slice(0, 12)}`
         })
-        .select("id, username, display_name, about, status, avatar_color, avatar_url")
+        .select("id, username, display_name, display_name_effect, about, status, avatar_color, avatar_url")
         .single();
       if (createError) throw createError;
       currentProfile = created;
@@ -1374,7 +1460,7 @@
 
       const memberIds = [...new Set((allMemberships || []).map(row => row.user_id))];
       const { data: profiles, error: profilesError } = memberIds.length
-        ? await supabaseClient.from("profiles").select("id, username, display_name, about, status, avatar_color, avatar_url").in("id", memberIds)
+        ? await supabaseClient.from("profiles").select("id, username, display_name, display_name_effect, about, status, avatar_color, avatar_url").in("id", memberIds)
         : { data: [], error: null };
       if (profilesError) throw profilesError;
       const profilesById = new Map((profiles || []).map(profile => [profile.id, profile]));
@@ -1391,6 +1477,7 @@
           id: row.id,
           from: row.author_id === currentUser.id ? "me" : "them",
           author: row.author_id === currentUser.id ? undefined : profilesById.get(row.author_id)?.display_name || "Участник",
+          authorEffect: profilesById.get(row.author_id)?.display_name_effect || "none",
           text: row.body,
           attachment: row.attachment || null,
           time: getChatTime(row.created_at),
@@ -1410,6 +1497,7 @@
           otherId,
           memberIds: membersByConversation.get(conversation.id) || [],
           name: isGroup ? conversation.title : person?.display_name || person?.username || "Пользователь",
+          nameEffect: isGroup ? "none" : person?.display_name_effect || "none",
           username: person?.username || "",
           about: person?.about || "",
           type: isGroup ? "group" : "personal",
@@ -1428,6 +1516,220 @@
       renderChats();
       renderConversation();
     }
+
+    function renderStoryRail() {
+      const rail = document.getElementById("storyRail");
+      const createButton = document.getElementById("createStoryButton");
+      const items = document.getElementById("storyItems");
+      createButton.hidden = !isPremiumActive;
+      const storiesByUser = new Map();
+      for (const story of activeStories) {
+        const group = storiesByUser.get(story.user_id) || [];
+        group.push(story);
+        storiesByUser.set(story.user_id, group);
+      }
+      items.innerHTML = [...storiesByUser.entries()].map(([userId, userStories]) => {
+        const story = userStories[userStories.length - 1];
+        const avatar = story.avatarUrl
+          ? `<img src="${safeText(story.avatarUrl)}" alt="" loading="lazy">`
+          : `<span>${safeText(initials(story.displayName))}</span>`;
+        return `<button class="story-user" type="button" data-story-user-id="${safeText(userId)}" aria-label="Истории ${safeText(story.displayName)}: ${userStories.length}">
+          <span class="story-ring">${avatar}</span><span class="story-label">${renderDisplayName(story.displayName, story.displayNameEffect)}</span>
+        </button>`;
+      }).join("");
+      rail.hidden = !isPremiumActive && activeStories.length === 0;
+      items.querySelectorAll("img").forEach(image => image.addEventListener("error", () => image.remove(), { once: true }));
+    }
+
+    async function cleanupExpiredOwnStories() {
+      if (storyCleanupDone || !currentUser || !supabaseClient) return;
+      const { data: expiredStories, error } = await supabaseClient.from("stories")
+        .select("id, image_path")
+        .eq("user_id", currentUser.id)
+        .lte("expires_at", new Date().toISOString());
+      if (error) throw error;
+      storyCleanupDone = true;
+      if (!expiredStories?.length) return;
+      const imagePaths = expiredStories.map(story => story.image_path).filter(Boolean);
+      if (imagePaths.length) {
+        const { error: removeError } = await supabaseClient.storage.from("premium-stories").remove(imagePaths);
+        if (removeError) {
+          storyCleanupDone = false;
+          console.error("Не удалось удалить фото просроченных историй:", removeError);
+          return;
+        }
+      }
+      const { error: deleteError } = await supabaseClient.from("stories")
+        .delete().in("id", expiredStories.map(story => story.id));
+      if (deleteError) {
+        storyCleanupDone = false;
+        console.error("Не удалось удалить просроченные истории:", deleteError);
+      }
+    }
+
+    async function loadStories() {
+      if (isDemoMode || !currentUser || !supabaseClient) {
+        activeStories = [];
+        renderStoryRail();
+        return;
+      }
+      await cleanupExpiredOwnStories();
+      const { data: storyRows, error } = await supabaseClient.from("stories")
+        .select("id, user_id, body, image_path, created_at, expires_at")
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      const userIds = [...new Set((storyRows || []).map(story => story.user_id))];
+      const { data: profiles, error: profilesError } = userIds.length
+        ? await supabaseClient.from("profiles")
+          .select("id, username, display_name, display_name_effect, avatar_url")
+          .in("id", userIds)
+        : { data: [], error: null };
+      if (profilesError) throw profilesError;
+      const profilesById = new Map((profiles || []).map(person => [person.id, person]));
+      activeStories = (storyRows || []).map(story => {
+        const person = profilesById.get(story.user_id);
+        return {
+          ...story,
+          displayName: person?.display_name || person?.username || "Пользователь",
+          displayNameEffect: person?.display_name_effect || "none",
+          avatarUrl: person?.avatar_url
+            ? supabaseClient.storage.from("profile-avatars").getPublicUrl(person.avatar_url).data.publicUrl
+            : ""
+        };
+      });
+      renderStoryRail();
+      clearTimeout(storyExpiryTimer);
+      const nearestExpiry = Math.min(...activeStories.map(story => new Date(story.expires_at).getTime()));
+      if (Number.isFinite(nearestExpiry)) {
+        storyExpiryTimer = setTimeout(() => {
+          loadStories().catch(error => console.error("Не удалось обновить истёкшие истории:", error));
+        }, Math.max(1000, nearestExpiry - Date.now() + 250));
+      }
+    }
+
+    function subscribeToStories() {
+      if (!currentUser || !supabaseClient || activeStoryChannel) return;
+      activeStoryChannel = supabaseClient.channel("premium-stories-feed")
+        .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, () => {
+          loadStories().catch(error => console.error("Не удалось обновить истории:", error));
+        })
+        .subscribe();
+    }
+
+    async function showStoryAt(index) {
+      if (index < 0 || index >= storyViewerItems.length) return;
+      storyViewerIndex = index;
+      const story = storyViewerItems[index];
+      const requestId = ++storyViewerRequest;
+      document.getElementById("storyViewerName").innerHTML = renderDisplayName(story.displayName, story.displayNameEffect);
+      document.getElementById("storyViewerBody").textContent = story.body || "";
+      document.getElementById("storyViewerCounter").textContent = `${index + 1} / ${storyViewerItems.length}`;
+      document.getElementById("previousStoryButton").disabled = index === 0;
+      document.getElementById("nextStoryButton").disabled = index === storyViewerItems.length - 1;
+      const imageContainer = document.getElementById("storyViewerImage");
+      imageContainer.replaceChildren();
+      imageContainer.hidden = !story.image_path;
+      if (story.image_path) {
+        const { data, error } = await supabaseClient.storage.from("premium-stories")
+          .createSignedUrl(story.image_path, 15 * 60);
+        if (requestId !== storyViewerRequest) return;
+        if (error) {
+          console.error("Не удалось открыть фото истории:", error);
+          showToast("Фото истории больше недоступно.");
+        } else {
+          const image = document.createElement("img");
+          image.src = data.signedUrl;
+          image.alt = `Фото в истории ${story.displayName}`;
+          imageContainer.append(image);
+        }
+      }
+    }
+
+    async function openStoriesForUser(userId) {
+      storyViewerItems = activeStories.filter(story => story.user_id === userId);
+      if (!storyViewerItems.length) return;
+      openModal("storyViewerModal");
+      await showStoryAt(0);
+    }
+
+    document.getElementById("storyItems").addEventListener("click", event => {
+      const button = event.target.closest("[data-story-user-id]");
+      if (button) openStoriesForUser(button.dataset.storyUserId).catch(error => {
+        console.error("Не удалось открыть историю:", error);
+        showToast("Не удалось открыть историю.");
+      });
+    });
+
+    document.getElementById("previousStoryButton").addEventListener("click", () => {
+      showStoryAt(storyViewerIndex - 1);
+    });
+    document.getElementById("nextStoryButton").addEventListener("click", () => {
+      showStoryAt(storyViewerIndex + 1);
+    });
+    document.getElementById("createStoryButton").addEventListener("click", () => {
+      if (!isPremiumActive) {
+        showToast("Публикация историй доступна с Premium.");
+        return;
+      }
+      document.getElementById("storyBodyInput").value = "";
+      document.getElementById("storyImageInput").value = "";
+      setError("storyCreateError", "");
+      openModal("createStoryModal");
+      document.getElementById("storyBodyInput").focus();
+    });
+
+    document.getElementById("createStoryForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const submit = document.getElementById("publishStoryButton");
+      const body = document.getElementById("storyBodyInput").value.trim();
+      const imageFile = document.getElementById("storyImageInput").files?.[0] || null;
+      setError("storyCreateError", "");
+      if (!body && !imageFile) {
+        setError("storyCreateError", "Добавьте текст или выберите фото.");
+        return;
+      }
+      if (imageFile && !["image/jpeg", "image/png", "image/webp"].includes(imageFile.type)) {
+        setError("storyCreateError", "Выберите фото JPG, PNG или WebP.");
+        return;
+      }
+      if (imageFile && imageFile.size > 5 * 1024 * 1024) {
+        setError("storyCreateError", "Фото не должно превышать 5 МБ.");
+        return;
+      }
+      submit.disabled = true;
+      let uploadedPath = null;
+      try {
+        if (!isPremiumActive || !currentUser || !supabaseClient) {
+          throw new Error("Для публикации истории нужен Premium-аккаунт.");
+        }
+        if (imageFile) {
+          if (!crypto.randomUUID) throw new Error("Браузер не поддерживает безопасную загрузку файлов.");
+          const extension = imageFile.type === "image/png" ? "png" : imageFile.type === "image/webp" ? "webp" : "jpg";
+          uploadedPath = `${currentUser.id}/${crypto.randomUUID()}.${extension}`;
+          const { error: uploadError } = await supabaseClient.storage.from("premium-stories")
+            .upload(uploadedPath, imageFile, { contentType: imageFile.type, upsert: false });
+          if (uploadError) throw uploadError;
+        }
+        const { error } = await supabaseClient.from("stories").insert({
+          user_id: currentUser.id,
+          body,
+          image_path: uploadedPath
+        });
+        if (error) throw error;
+        closeModal("createStoryModal");
+        await loadStories();
+        showToast("История опубликована на 24 часа.");
+      } catch (error) {
+        if (uploadedPath) {
+          await supabaseClient.storage.from("premium-stories").remove([uploadedPath]).catch(() => {});
+        }
+        console.error("Не удалось опубликовать историю:", error);
+        setError("storyCreateError", error.message || "Не удалось опубликовать историю.");
+      } finally {
+        submit.disabled = false;
+      }
+    });
 
     function setSidebarView(view) {
       activeSidebarView = view === "calls" ? "calls" : "chats";
@@ -1682,10 +1984,10 @@
       try {
         await loadProfile();
         document.body.classList.remove("auth-required");
-        document.getElementById("sidebarProfileName").textContent = profileName();
+        document.getElementById("sidebarProfileName").innerHTML = renderDisplayName(profileName(), currentProfile?.display_name_effect);
         document.getElementById("accountBadge").textContent = "Аккаунт";
         await loadConversations();
-        refreshPremiumStatus().catch(error => {
+        await refreshPremiumStatus().catch(error => {
           console.error("Не удалось обновить настройки Premium:", error);
           isPremiumActive = false;
           document.getElementById("premiumAccountStatus").textContent = `Не удалось получить статус: ${error.message}`;
@@ -1693,6 +1995,11 @@
           updateThemeOptions();
           if (PREMIUM_THEMES.includes(activeTheme)) setTheme("blue");
         });
+        await loadStories().catch(error => {
+          console.error("Не удалось загрузить истории:", error);
+          showToast("Не удалось загрузить истории.");
+        });
+        subscribeToStories();
         const requestedConversation = new URLSearchParams(location.search).get("conversation");
         if (requestedConversation && chats.some(chat => chat.id === requestedConversation)) {
           await selectChat(requestedConversation);
@@ -1753,8 +2060,15 @@
             currentUser = null;
             currentProfile = null;
             chats = [];
+            activeStories = [];
+            storyCleanupDone = false;
             activeId = null;
             document.body.classList.add("auth-required");
+            clearTimeout(storyExpiryTimer);
+            storyExpiryTimer = null;
+            if (activeStoryChannel) supabaseClient.removeChannel(activeStoryChannel);
+            activeStoryChannel = null;
+            renderStoryRail();
             unsubscribeFromMessages();
             if (activeRealtimeCallChannel) supabaseClient.removeChannel(activeRealtimeCallChannel);
             activeRealtimeCallChannel = null;
@@ -1862,7 +2176,7 @@
         <article class="chat-row ${chat.id === activeId ? "selected" : ""}" data-chat-id="${safeText(chat.id)}" tabindex="0" role="button" aria-label="Открыть чат ${safeText(chat.name)}">
           <div class="avatar ${chat.online ? "online" : ""}" style="--avatar:${safeText(chat.color)}">${safeText(initials(chat.name))}${chat.avatarUrl ? `<img src="${safeText(chat.avatarUrl)}" alt="" loading="lazy">` : ""}</div>
           <div class="chat-copy">
-            <div class="chat-first"><span class="chat-name">${safeText(chat.name)}</span><time class="chat-time">${safeText(chat.time || "")}</time></div>
+            <div class="chat-first"><span class="chat-name">${renderDisplayName(chat.name, chat.nameEffect)}</span><time class="chat-time">${safeText(chat.time || "")}</time></div>
             <div class="chat-second"><span class="chat-preview">${safeText(chat.preview || "Нет сообщений")}</span>${chat.unread ? `<span class="unread">${chat.unread}</span>` : ""}</div>
           </div>
         </article>`).join("");
@@ -1901,7 +2215,7 @@
       avatar.querySelector("img")?.addEventListener("error", event => event.currentTarget.remove(), { once: true });
       avatar.style.setProperty("--avatar", chat.color);
       avatar.classList.toggle("online", chat.online);
-      document.getElementById("headerName").textContent = chat.name;
+      document.getElementById("headerName").innerHTML = renderDisplayName(chat.name, chat.nameEffect);
       const profileButton = document.getElementById("headerProfileButton");
       const isPersonalChat = chat.type === "personal";
       const profileAvailable = isPersonalChat && !isDemoMode && Boolean(
@@ -1917,7 +2231,7 @@
       status.classList.toggle("is-online", chat.online);
       messages.innerHTML = chat.messages.length ? `<div class="date-separator">Сегодня</div>` + chat.messages.map(message => `
         <div class="message ${message.from === "me" ? "outgoing" : "incoming"}">
-          ${message.author ? `<div class="message-author">${safeText(message.author)}</div>` : ""}
+          ${message.author ? `<div class="message-author">${renderDisplayName(message.author, message.authorEffect)}</div>` : ""}
           ${message.text ? `<div class="message-text">${safeText(message.text)}</div>` : ""}
           ${message.attachment ? `<div class="attachment-placeholder" data-attachment-path="${safeText(message.attachment.path)}" data-attachment-name="${safeText(message.attachment.name)}" data-attachment-mime="${safeText(message.attachment.mime)}" data-attachment-size="${safeText(message.attachment.size)}">Загружаем вложение…</div>` : ""}
           <div class="message-meta"><time>${safeText(message.time)}</time>${message.from === "me" ? '<span class="checks" aria-label="Доставлено">✓✓</span>' : ""}</div>
@@ -2206,6 +2520,7 @@
         requestButton.disabled = true;
         requestButton.textContent = "Сначала настройте аккаунт";
         updateThemeOptions();
+        renderStoryRail();
         if (PREMIUM_THEMES.includes(activeTheme)) setTheme("blue");
         return;
       }
@@ -2257,6 +2572,7 @@
         }
       }
       updateThemeOptions();
+      renderStoryRail();
       if (!isPremiumActive && PREMIUM_THEMES.includes(activeTheme)) setTheme("blue");
 
       const { data: request, error: requestError } = await supabaseClient.from("premium_requests")

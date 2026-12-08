@@ -50,7 +50,7 @@
       <div class="dialog-body">
         <div class="profile-edit-preview">
           <div class="profile-edit-avatar" id="editAvatarPreview">Г</div>
-          <div><strong>Ваш профиль</strong><span>Так вас увидят собеседники</span></div>
+          <div><strong id="editDisplayNamePreview">Ваш профиль</strong><span>Так вас увидят собеседники</span></div>
         </div>
         <div class="field avatar-upload-field">
           <label class="field-label" for="avatarFileInput">Фотография профиля</label>
@@ -63,6 +63,16 @@
         <div class="field">
           <label class="field-label" for="editName">Как вас называть</label>
           <input class="field-input" id="editName" maxlength="60" required autocomplete="name">
+        </div>
+        <div class="field" id="displayNameEffectField">
+          <label class="field-label" for="editDisplayNameEffect">Анимированный декор имени</label>
+          <select class="field-input" id="editDisplayNameEffect">
+            <option value="none">Без эффекта</option>
+            <option value="sparkle">Мерцание</option>
+            <option value="bounce">Пружинка</option>
+            <option value="rainbow">Радуга</option>
+          </select>
+          <div class="field-help" id="displayNameEffectHelp"></div>
         </div>
         <div class="field">
           <label class="field-label" for="editUsername">Имя пользователя</label>
@@ -156,6 +166,7 @@
     const PROFILE_KEY = "messenger-prototype-profile";
     const GIFTS_KEY = "messenger-prototype-gifts";
     const AVATAR_COLORS = ["#7784ed", "#4d9bce", "#36a889", "#d18b51", "#c56b83", "#9868c9", "#527da3"];
+    const DISPLAY_NAME_EFFECTS = new Set(["none", "sparkle", "bounce", "rainbow"]);
     const profileDateFormatter = new Intl.DateTimeFormat("ru", { day: "numeric", month: "short", year: "numeric" });
     const config = window.APP_CONFIG || {};
     const demoMode = !(config.supabaseUrl && config.supabasePublishableKey);
@@ -163,6 +174,8 @@
     let currentUser = null;
     let profile = null;
     let isOwnProfile = true;
+    let isProfileOwnerVerified = false;
+    let isOwnProfilePremium = false;
     let gifts = [];
     let contacts = [];
     let selectedRecipient = null;
@@ -243,6 +256,7 @@
       const username = profile?.username || (currentUser ? guestUsername(currentUser.id) : "alex_neo");
       const about = profile?.about || "Пока ничего не указано.";
       const status = profile?.status || "На связи";
+      const displayNameEffect = DISPLAY_NAME_EFFECTS.has(profile?.display_name_effect) ? profile.display_name_effect : "none";
       const accountLabel = demoMode ? "Демо-профиль" : currentUser?.is_anonymous ? "Гостевой аккаунт" : "Участник";
       const avatarColor = AVATAR_COLORS.includes(profile?.avatar_color) ? profile.avatar_color : AVATAR_COLORS[0];
       const avatarImageUrl = avatarUrl(profile?.avatar_url);
@@ -257,8 +271,8 @@
           <div class="hero-content">
             <div class="avatar-wrap"><div class="profile-avatar" id="mainAvatar" style="background:${safeText(avatarColor)}">${avatarImageUrl ? `<img src="${safeText(avatarImageUrl)}" alt="Аватар ${safeText(displayName)}">` : safeText(initials(displayName))}</div><span class="online-dot" title="Профиль"></span></div>
             <div class="hero-copy">
-              <div class="profile-kicker">${safeText(accountLabel)} <span class="verified" aria-label="Профиль открыт">✓</span></div>
-              <h1 class="profile-title">${safeText(displayName)}</h1>
+              <div class="profile-kicker">${safeText(accountLabel)}${isProfileOwnerVerified ? ' <span class="verified" aria-label="Владелец Kastom">✓</span>' : ""}</div>
+              <h1 class="profile-title display-name-effect display-name-effect--${safeText(displayNameEffect)}">${safeText(displayName)}</h1>
               <div class="profile-username">@${safeText(username)}</div>
               <p class="profile-about">${safeText(about)}</p>
             </div>
@@ -353,6 +367,11 @@
 
     function openEditProfile() {
       document.getElementById("editName").value = profileName();
+      document.getElementById("editDisplayNameEffect").value = DISPLAY_NAME_EFFECTS.has(profile?.display_name_effect) ? profile.display_name_effect : "none";
+      document.getElementById("editDisplayNameEffect").disabled = !isOwnProfilePremium;
+      document.getElementById("displayNameEffectHelp").textContent = isOwnProfilePremium
+        ? "Эффект виден в профиле и чатах."
+        : "Анимированные эффекты доступны с Premium.";
       document.getElementById("editUsername").value = profile?.username || "";
       document.getElementById("editProfileStatus").value = profile?.status || "На связи";
       document.getElementById("editAbout").value = profile?.about || "";
@@ -375,6 +394,12 @@
     function updateProfileEditPreview() {
       const preview = document.getElementById("editAvatarPreview");
       if (!preview) return;
+      const previewName = document.getElementById("editDisplayNamePreview");
+      const displayNameEffect = DISPLAY_NAME_EFFECTS.has(document.getElementById("editDisplayNameEffect").value)
+        ? document.getElementById("editDisplayNameEffect").value
+        : "none";
+      previewName.textContent = document.getElementById("editName").value.trim() || "Ваш профиль";
+      previewName.className = `display-name-effect display-name-effect--${displayNameEffect}`;
       preview.style.background = selectedAvatarColor;
       const imageSource = selectedAvatarFile
         ? avatarPreviewObjectUrl
@@ -691,7 +716,7 @@
           throw new Error("Ссылка на профиль содержит два разных способа поиска.");
         }
         let profileQuery = supabaseClient.from("profiles")
-          .select("id, username, display_name, about, status, avatar_color, avatar_url, created_at")
+          .select("id, username, display_name, display_name_effect, about, status, avatar_color, avatar_url, created_at")
         profileQuery = sharedUsername || sharedUserId
           ? sharedUsername ? profileQuery.eq("username", sharedUsername) : profileQuery.eq("id", sharedUserId)
           : profileQuery.eq("id", currentUser.id);
@@ -701,10 +726,16 @@
         profile = userProfile || {
           id: currentUser.id, username: guestUsername(currentUser.id),
           display_name: currentUser.user_metadata?.display_name || "Гость", about: "",
-          status: "На связи", avatar_color: AVATAR_COLORS[0], avatar_url: null,
+          display_name_effect: "none", status: "На связи", avatar_color: AVATAR_COLORS[0], avatar_url: null,
           created_at: currentUser.created_at
         };
         isOwnProfile = profile.id === currentUser.id;
+        const [{ data: ownerResult, error: ownerError }, { data: premiumResult, error: premiumError }] = await Promise.all([
+          supabaseClient.rpc("is_profile_owner", { p_user_id: profile.id }),
+          supabaseClient.rpc("has_active_premium")
+        ]);
+        isProfileOwnerVerified = !ownerError && ownerResult === true;
+        isOwnProfilePremium = !premiumError && premiumResult === true;
         document.getElementById("signOutButton").classList.toggle("hidden", !isOwnProfile);
         renderProfile();
         try {
@@ -733,6 +764,7 @@
       updateProfileEditPreview();
     });
     document.getElementById("editName").addEventListener("input", updateProfileEditPreview);
+    document.getElementById("editDisplayNameEffect").addEventListener("change", updateProfileEditPreview);
     document.getElementById("avatarFileInput").addEventListener("change", event => {
       const file = event.target.files?.[0];
       event.target.value = "";
@@ -768,6 +800,7 @@
     document.getElementById("editProfileForm").addEventListener("submit", async event => {
       event.preventDefault();
       const display_name = document.getElementById("editName").value.trim();
+      const display_name_effect = document.getElementById("editDisplayNameEffect").value;
       const usernameInput = document.getElementById("editUsername").value.trim().replace(/^@/, "");
       const username = usernameInput.toLowerCase();
       const about = document.getElementById("editAbout").value.trim();
@@ -775,6 +808,14 @@
       showStatus("editStatusError", "");
       if (!display_name || display_name.length > 60) {
         showStatus("editStatusError", "Имя должно содержать от 1 до 60 символов.");
+        return;
+      }
+      if (!DISPLAY_NAME_EFFECTS.has(display_name_effect)) {
+        showStatus("editStatusError", "Выберите доступный эффект имени.");
+        return;
+      }
+      if (!isOwnProfilePremium && display_name_effect !== (profile?.display_name_effect || "none")) {
+        showStatus("editStatusError", "Анимированный эффект имени доступен с Premium.");
         return;
       }
       if (username && !/^[a-zA-Z0-9_]{3,24}$/.test(username)) {
@@ -808,14 +849,14 @@
           avatar_url = uploadedAvatarPath;
         }
         const updated = {
-          ...profile, display_name, username: username || profile?.username || null,
+          ...profile, display_name, display_name_effect, username: username || profile?.username || null,
           about, status, avatar_color: selectedAvatarColor, avatar_url
         };
         if (!demoMode) {
           const { data, error } = await supabaseClient.from("profiles")
-            .update({ display_name, username: username || null, about, status, avatar_color: selectedAvatarColor, avatar_url })
+            .update({ display_name, display_name_effect, username: username || null, about, status, avatar_color: selectedAvatarColor, avatar_url })
             .eq("id", currentUser.id)
-            .select("id, username, display_name, about, status, avatar_color, avatar_url, created_at")
+            .select("id, username, display_name, display_name_effect, about, status, avatar_color, avatar_url, created_at")
             .single();
           if (error) throw error;
           profile = data;

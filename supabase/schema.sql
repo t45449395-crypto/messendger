@@ -4,6 +4,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   username text unique,
   display_name text not null default 'Пользователь',
+  display_name_effect text not null default 'none',
   about text not null default '',
   status text not null default 'На связи',
   avatar_color text not null default '#7784ed',
@@ -15,6 +16,9 @@ create table if not exists public.profiles (
   ),
   constraint profiles_display_name_length check (
     char_length(display_name) between 1 and 60
+  ),
+  constraint profiles_display_name_effect check (
+    display_name_effect in ('none', 'sparkle', 'bounce', 'rainbow')
   ),
   constraint profiles_about_length check (char_length(about) <= 160),
   constraint profiles_status_length check (char_length(status) <= 60),
@@ -28,8 +32,12 @@ create table if not exists public.profiles (
 );
 
 alter table public.profiles add column if not exists status text not null default 'На связи';
+alter table public.profiles add column if not exists display_name_effect text not null default 'none';
 alter table public.profiles add column if not exists avatar_color text not null default '#7784ed';
 alter table public.profiles add column if not exists avatar_url text;
+alter table public.profiles drop constraint if exists profiles_display_name_effect;
+alter table public.profiles add constraint profiles_display_name_effect
+  check (display_name_effect in ('none', 'sparkle', 'bounce', 'rainbow'));
 alter table public.profiles drop constraint if exists profiles_status_length;
 alter table public.profiles add constraint profiles_status_length check (char_length(status) <= 60);
 alter table public.profiles drop constraint if exists profiles_avatar_color_format;
@@ -166,6 +174,42 @@ create table if not exists public.push_subscriptions (
   constraint push_subscriptions_endpoint_length check (char_length(endpoint) between 1 and 2048)
 );
 
+create table if not exists public.stories (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  body text not null default '',
+  image_path text,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default (now() + interval '24 hours'),
+  constraint stories_body_length check (char_length(body) <= 280),
+  constraint stories_content_present check (char_length(btrim(body)) > 0 or image_path is not null),
+  constraint stories_image_path_owner check (
+    image_path is null or split_part(image_path, '/', 1) = user_id::text
+  )
+);
+
+create index if not exists stories_active_created_idx
+  on public.stories (expires_at, created_at desc);
+create index if not exists stories_user_active_idx
+  on public.stories (user_id, expires_at, created_at desc);
+
+create or replace function public.set_story_expiration()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.created_at := now();
+  new.expires_at := new.created_at + interval '24 hours';
+  return new;
+end;
+$$;
+
+drop trigger if exists stories_set_expiration on public.stories;
+create trigger stories_set_expiration
+  before insert on public.stories
+  for each row execute function public.set_story_expiration();
+
 create table if not exists public.gift_catalog (
   gift_key text primary key,
   name text not null,
@@ -271,6 +315,19 @@ values (
 )
 on conflict (id) do update
 set public = true,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'premium-stories',
+  'premium-stories',
+  false,
+  5242880,
+  array['image/jpeg', 'image/png', 'image/webp']
+)
+on conflict (id) do update
+set public = false,
     file_size_limit = excluded.file_size_limit,
     allowed_mime_types = excluded.allowed_mime_types;
 
@@ -468,6 +525,60 @@ as $$
   );
 $$;
 
+create or replace function public.is_profile_owner(p_user_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.app_owners
+    where user_id = p_user_id
+  );
+$$;
+
+create or replace function public.has_active_premium()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select public.is_app_owner()
+    or exists (
+      select 1 from public.user_subscriptions
+      where user_id = (select auth.uid())
+        and status = 'active'
+        and (current_period_end is null or current_period_end > now())
+    );
+$$;
+
+create or replace function public.enforce_premium_display_name_effect()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.display_name_effect is distinct from coalesce(old.display_name_effect, 'none')
+     and auth.uid() is not null
+     and not public.has_active_premium() then
+    raise exception 'Premium is required to change the display name effect';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_require_premium_name_effect on public.profiles;
+drop trigger if exists profiles_require_premium_name_effect_insert on public.profiles;
+create trigger profiles_require_premium_name_effect_insert
+  before insert on public.profiles
+  for each row execute function public.enforce_premium_display_name_effect();
+create trigger profiles_require_premium_name_effect
+  before update of display_name_effect on public.profiles
+  for each row execute function public.enforce_premium_display_name_effect();
+
 create or replace function public.review_premium_request(
   p_request_id uuid,
   p_approve boolean,
@@ -526,6 +637,7 @@ alter table public.conversation_members enable row level security;
 alter table public.call_signals enable row level security;
 alter table public.call_history enable row level security;
 alter table public.push_subscriptions enable row level security;
+alter table public.stories enable row level security;
 
 drop policy if exists "Profiles are visible to signed-in users" on public.profiles;
 create policy "Profiles are visible to signed-in users"
@@ -663,6 +775,29 @@ create policy "Users can request their own Premium access"
     and status = 'pending'
     and reviewed_at is null
   );
+
+drop policy if exists "Signed-in users can read active stories" on public.stories;
+create policy "Signed-in users can read active stories"
+  on public.stories for select to authenticated
+  using (expires_at > now() or user_id = (select auth.uid()));
+
+drop policy if exists "Premium users can publish stories" on public.stories;
+create policy "Premium users can publish stories"
+  on public.stories for insert to authenticated
+  with check (
+    user_id = (select auth.uid())
+    and public.has_active_premium()
+    and char_length(body) <= 280
+    and (char_length(btrim(body)) > 0 or image_path is not null)
+    and (image_path is null or split_part(image_path, '/', 1) = (select auth.uid())::text)
+    and (select count(*) from public.stories
+      where user_id = (select auth.uid()) and expires_at > now()) < 10
+  );
+
+drop policy if exists "Users can remove their own stories" on public.stories;
+create policy "Users can remove their own stories"
+  on public.stories for delete to authenticated
+  using (user_id = (select auth.uid()));
 
 create or replace function public.search_profiles(search_term text)
 returns table (id uuid, username text, display_name text, about text)
@@ -839,6 +974,7 @@ revoke all on function public.purge_stale_call_signals() from public, anon;
 grant execute on function public.purge_stale_call_signals() to authenticated;
 
 grant select, insert, update on public.profiles to authenticated;
+grant select, insert, delete on public.stories to authenticated;
 grant select on public.conversations to authenticated;
 grant select on public.conversation_members to authenticated;
 grant select, insert on public.messages to authenticated;
@@ -852,6 +988,10 @@ grant select on public.user_subscriptions to authenticated;
 revoke all on public.app_owners from public, anon, authenticated;
 revoke all on function public.is_app_owner() from public, anon;
 grant execute on function public.is_app_owner() to authenticated;
+revoke all on function public.is_profile_owner(uuid) from public, anon;
+grant execute on function public.is_profile_owner(uuid) to authenticated;
+revoke all on function public.has_active_premium() from public, anon;
+grant execute on function public.has_active_premium() to authenticated;
 revoke all on function public.review_premium_request(uuid, boolean, integer) from public, anon;
 grant execute on function public.review_premium_request(uuid, boolean, integer) to authenticated;
 revoke all on public.premium_requests from public, anon;
@@ -912,6 +1052,34 @@ create policy "Users can remove their own profile avatars"
   on storage.objects for delete to authenticated
   using (
     bucket_id = 'profile-avatars'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+drop policy if exists "Premium users can upload story images" on storage.objects;
+create policy "Premium users can upload story images"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'premium-stories'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+    and public.has_active_premium()
+  );
+
+drop policy if exists "Signed-in users can read active story images" on storage.objects;
+create policy "Signed-in users can read active story images"
+  on storage.objects for select to authenticated
+  using (
+    bucket_id = 'premium-stories'
+    and exists (
+      select 1 from public.stories s
+      where s.image_path = name and s.expires_at > now()
+    )
+  );
+
+drop policy if exists "Users can remove their own story images" on storage.objects;
+create policy "Users can remove their own story images"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'premium-stories'
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
 
@@ -990,6 +1158,20 @@ begin
   exception
     when undefined_object then
       raise notice 'Create the supabase_realtime publication before enabling Premium request updates.';
+  end;
+  begin
+    if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+       and not exists (
+         select 1 from pg_publication_tables
+         where pubname = 'supabase_realtime'
+           and schemaname = 'public'
+           and tablename = 'stories'
+       ) then
+      alter publication supabase_realtime add table public.stories;
+    end if;
+  exception
+    when undefined_object then
+      raise notice 'Create the supabase_realtime publication before enabling stories.';
   end;
 end;
 $$;
