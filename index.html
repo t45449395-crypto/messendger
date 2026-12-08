@@ -617,11 +617,6 @@
     .auth-divider::before, .auth-divider::after { height: 1px; flex: 1; background: #ffffff18; content: ""; }
     .auth-alternate { width: 100%; min-height: 47px; border: 1px solid #b9dfff24; border-radius: 13px; background: #ffffff09; color: #dce9f3; cursor: pointer; transition: background .16s, border-color .16s; }
     .auth-alternate:hover { border-color: #b9dfff45; background: #ffffff12; }
-    .auth-email-form { display: grid; gap: 11px; }
-    .auth-email-form[hidden] { display: none; }
-    .auth-email-form .field-label { margin: 0; }
-    .auth-email-form .primary-button { width: 100%; min-height: 48px; margin-top: 5px; }
-    .auth-email-form .dialog-input { min-height: 48px; }
     .auth-password-form { display: grid; gap: 11px; }
     .auth-password-form[hidden] { display: none; }
     .auth-password-form .field-label { margin: 0; }
@@ -630,7 +625,6 @@
     .auth-mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid #ffffff18; border-radius: 12px; background: #0c1724a8; }
     .auth-mode-button { min-height: 38px; border: 0; border-radius: 8px; background: transparent; color: #a9bac8; cursor: pointer; }
     .auth-mode-button[aria-pressed="true"] { background: #398fdf35; color: #e8f4fd; }
-    .auth-code { letter-spacing: .42em; text-align: center; font-size: 22px !important; font-variant-numeric: tabular-nums; }
     .auth-switch { justify-self: center; padding: 7px; border: 0; background: transparent; color: #91c6f3; cursor: pointer; }
     .auth-switch:hover { color: white; }
     .auth-switch[hidden] { display: none; }
@@ -720,34 +714,15 @@
         <button class="primary-button" id="authSubmit" type="submit">Продолжить без регистрации</button>
       </form>
       <div class="auth-divider">или</div>
-      <button class="auth-alternate" id="showEmailAuthButton" type="button">
-        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" style="vertical-align:-3px;margin-right:7px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
-        Войти по ссылке из почты
-      </button>
-      <button class="auth-alternate" id="showPasswordAuthButton" type="button" style="margin-top:10px">Войти или зарегистрироваться с паролем</button>
-      <form class="auth-email-form" id="emailAuthForm" hidden>
-        <label class="field-label" for="authEmail">Электронная почта</label>
-        <input class="dialog-input" id="authEmail" type="email" maxlength="254" placeholder="name@example.com" autocomplete="email" required>
-        <div id="authEmailNameField">
-          <label class="field-label" for="authEmailDisplayName">Как вас называть (для нового аккаунта)</label>
-          <input class="dialog-input" id="authEmailDisplayName" maxlength="60" placeholder="Ваше имя" autocomplete="name">
-          <label class="field-label" for="authEmailUsername">Имя пользователя</label>
-          <input class="dialog-input" id="authEmailUsername" maxlength="24" placeholder="Например, alex_neo" autocomplete="username" pattern="[A-Za-z0-9_]{3,24}" required>
-          <div class="field-help">3–24 символа: латинские буквы, цифры и подчёркивание.</div>
-        </div>
-        <div class="dialog-error" id="emailAuthError" role="status" aria-live="polite"></div>
-        <button class="primary-button" id="emailAuthSubmit" type="submit">Отправить ссылку</button>
-        <button class="auth-switch" id="emailAuthResendButton" type="button" hidden>Отправить ссылку повторно</button>
-        <button class="auth-switch" id="emailAuthBackButton" type="button">← Назад к способам входа</button>
-      </form>
+      <button class="auth-alternate" id="showPasswordAuthButton" type="button">Войти или зарегистрироваться с паролем</button>
       <form class="auth-password-form" id="passwordAuthForm" hidden>
         <div class="auth-mode-switch" id="passwordAuthModeSwitch" role="group" aria-label="Режим аккаунта">
           <button class="auth-mode-button" id="passwordLoginModeButton" type="button" aria-pressed="true">Войти</button>
           <button class="auth-mode-button" id="passwordRegisterModeButton" type="button" aria-pressed="false">Регистрация</button>
         </div>
-        <div id="passwordEmailField">
-          <label class="field-label" for="passwordAuthEmail">Имя пользователя или почта</label>
-          <input class="dialog-input" id="passwordAuthEmail" type="text" maxlength="254" placeholder="@username" autocomplete="username" required>
+        <div>
+          <label class="field-label" for="passwordAuthUsername">Имя пользователя</label>
+          <input class="dialog-input" id="passwordAuthUsername" type="text" maxlength="24" placeholder="@username" autocomplete="username" pattern="[A-Za-z0-9_]{3,24}" required>
           <div class="field-help" id="passwordIdentityHelp" hidden>3–24 символа: латинские буквы, цифры и подчёркивание.</div>
         </div>
         <div id="passwordRegistrationFields" hidden>
@@ -758,19 +733,12 @@
         <div id="passwordLoginFields">
           <label class="field-label" for="passwordAuthPassword">Пароль</label>
           <input class="dialog-input" id="passwordAuthPassword" type="password" minlength="8" autocomplete="current-password" required>
-          <button class="auth-switch" id="passwordForgotButton" type="button">Забыли пароль?</button>
-        </div>
-        <div id="passwordResetFields" hidden>
-          <label class="field-label" for="passwordNewValue">Новый пароль</label>
-          <input class="dialog-input" id="passwordNewValue" type="password" minlength="8" autocomplete="new-password">
-          <label class="field-label" for="passwordConfirmValue">Повторите пароль</label>
-          <input class="dialog-input" id="passwordConfirmValue" type="password" minlength="8" autocomplete="new-password">
         </div>
         <div class="dialog-error" id="passwordAuthError" role="status" aria-live="polite"></div>
         <button class="primary-button" id="passwordAuthSubmit" type="submit">Войти</button>
         <button class="auth-switch" id="passwordAuthBackButton" type="button">← Назад к способам входа</button>
       </form>
-      <p class="auth-security">Войти по почте можно бесплатно. Гостевой профиль хранится в данных этого браузера.</p>
+      <p class="auth-security">Гостевой профиль хранится в этом браузере. Username-аккаунт без email нельзя восстановить после потери пароля.</p>
     </div>
   </section>
 
@@ -1149,12 +1117,7 @@
     let groupCreationMode = false;
     let callHistoryRows = [];
     let pushRegistration = null;
-    let emailLinkSent = false;
-    let emailLinkAddress = "";
-    let emailResendSeconds = 0;
-    let emailResendTimer = null;
     let passwordAuthMode = "login";
-    let passwordResetMode = false;
     let isPremiumActive = false;
     let isAppOwner = false;
     let activePremiumRequestsChannel = null;
@@ -1784,17 +1747,9 @@
         supabaseClient = window.supabase.createClient(appConfig.supabaseUrl, appConfig.supabasePublishableKey);
         const { data, error } = await supabaseClient.auth.getSession();
         if (error) throw error;
-        const isPasswordReset = new URLSearchParams(location.search).get("password-reset") === "1";
-        if (isPasswordReset) {
-          showPasswordResetForm();
-          if (data.session?.user) currentUser = data.session.user;
-          else setError("passwordAuthError", "Ссылка сброса недействительна или истекла. Запросите новую.");
-        } else if (data.session?.user) await handleSignedIn(data.session.user);
+        if (data.session?.user) await handleSignedIn(data.session.user);
         supabaseClient.auth.onAuthStateChange((event, session) => {
-          if (event === "PASSWORD_RECOVERY" && session?.user) {
-            currentUser = session.user;
-            showPasswordResetForm();
-          } else if (event === "SIGNED_OUT") {
+          if (event === "SIGNED_OUT") {
             currentUser = null;
             currentProfile = null;
             chats = [];
@@ -2978,129 +2933,41 @@
       }
     });
 
-    document.getElementById("showEmailAuthButton").addEventListener("click", () => {
-      document.getElementById("authForm").hidden = true;
-      document.getElementById("showEmailAuthButton").hidden = true;
-      document.getElementById("showPasswordAuthButton").hidden = true;
-      document.querySelector(".auth-divider").hidden = true;
-      document.getElementById("emailAuthForm").hidden = false;
-      document.getElementById("authTitle").textContent = "Войти по почте";
-      document.getElementById("authDescription").textContent = "Укажите электронную почту — отправим ссылку для входа или создания аккаунта.";
-      document.getElementById("authEmail").focus();
-    });
-
-    document.getElementById("emailAuthBackButton").addEventListener("click", () => {
-      emailLinkSent = false;
-      emailLinkAddress = "";
-      resetEmailResendCooldown();
-      document.getElementById("authEmailUsername").required = true;
-      document.getElementById("authEmailNameField").hidden = false;
-      document.getElementById("emailAuthSubmit").textContent = "Отправить ссылку";
-      document.getElementById("emailAuthSubmit").hidden = false;
-      document.getElementById("emailAuthResendButton").hidden = true;
-      document.getElementById("authEmail").readOnly = false;
-      document.getElementById("emailAuthForm").hidden = true;
-      document.getElementById("authForm").hidden = false;
-      document.getElementById("showEmailAuthButton").hidden = false;
-      document.getElementById("showPasswordAuthButton").hidden = false;
-      document.querySelector(".auth-divider").hidden = false;
-      document.getElementById("authTitle").textContent = "Добро пожаловать";
-      document.getElementById("authDescription").textContent = "Общайтесь с близкими — бесплатно и без лишних настроек.";
-      setError("emailAuthError", "");
-      document.getElementById("authDisplayName").focus();
-    });
-
-    function getAuthRedirectUrl(passwordReset = false) {
-      const redirectUrl = new URL("./", window.location.href);
-      const returnPath = new URLSearchParams(window.location.search).get("next");
-      if (returnPath) redirectUrl.searchParams.set("next", returnPath);
-      if (passwordReset) redirectUrl.searchParams.set("password-reset", "1");
-      return redirectUrl.toString();
-    }
-
     function setPasswordAuthMode(mode) {
       passwordAuthMode = mode;
-      passwordResetMode = false;
       document.getElementById("passwordAuthModeSwitch").hidden = false;
-      document.getElementById("passwordEmailField").hidden = false;
       document.getElementById("passwordRegistrationFields").hidden = mode !== "register";
       document.getElementById("passwordLoginFields").hidden = mode !== "login";
-      document.getElementById("passwordResetFields").hidden = true;
-      document.getElementById("passwordAuthEmail").required = true;
-      const identityLabel = document.querySelector('label[for="passwordAuthEmail"]');
-      identityLabel.textContent = mode === "register" ? "Имя пользователя" : "Имя пользователя или почта";
-      document.getElementById("passwordAuthEmail").placeholder = mode === "register" ? "Например, alex_neo" : "@username или name@example.com";
+      document.getElementById("passwordAuthUsername").required = true;
       document.getElementById("passwordIdentityHelp").hidden = mode !== "register";
-      if (mode === "register") document.getElementById("passwordAuthEmail").setAttribute("pattern", "[A-Za-z0-9_]{3,24}");
-      else document.getElementById("passwordAuthEmail").removeAttribute("pattern");
-      document.getElementById("passwordAuthPassword").required = mode !== "reset";
-      document.getElementById("passwordNewValue").required = false;
-      document.getElementById("passwordConfirmValue").required = false;
       document.getElementById("passwordLoginModeButton").setAttribute("aria-pressed", String(mode === "login"));
       document.getElementById("passwordRegisterModeButton").setAttribute("aria-pressed", String(mode === "register"));
-      document.getElementById("passwordForgotButton").hidden = mode !== "login";
       document.getElementById("passwordAuthSubmit").textContent = mode === "register" ? "Создать аккаунт" : "Войти";
       document.getElementById("passwordAuthBackButton").textContent = "← Назад к способам входа";
       document.getElementById("authTitle").textContent = mode === "register" ? "Создать аккаунт" : "Войти с паролем";
       document.getElementById("authDescription").textContent = mode === "register"
-        ? "Создайте аккаунт один раз, затем входите без писем."
-        : "Введите почту и пароль своего аккаунта.";
+        ? "Создайте username и пароль. Email не потребуется."
+        : "Введите username и пароль своего аккаунта.";
       setError("passwordAuthError", "");
       document.getElementById("passwordAuthError").classList.remove("auth-success");
     }
 
-    function showPasswordResetForm() {
-      passwordAuthMode = "reset";
-      passwordResetMode = true;
-      document.body.classList.add("auth-required");
-      document.getElementById("authForm").hidden = true;
-      document.getElementById("showEmailAuthButton").hidden = true;
-      document.getElementById("showPasswordAuthButton").hidden = true;
-      document.querySelector(".auth-divider").hidden = true;
-      document.getElementById("emailAuthForm").hidden = true;
-      document.getElementById("passwordAuthForm").hidden = false;
-      document.getElementById("passwordAuthModeSwitch").hidden = true;
-      document.getElementById("passwordEmailField").hidden = true;
-      document.getElementById("passwordRegistrationFields").hidden = true;
-      document.getElementById("passwordLoginFields").hidden = true;
-      document.getElementById("passwordResetFields").hidden = false;
-      document.getElementById("passwordAuthEmail").required = false;
-      document.getElementById("passwordAuthPassword").required = false;
-      document.getElementById("passwordNewValue").required = true;
-      document.getElementById("passwordConfirmValue").required = true;
-      document.getElementById("passwordAuthSubmit").textContent = "Сохранить пароль";
-      document.getElementById("passwordAuthBackButton").textContent = "← Назад ко входу";
-      document.getElementById("authTitle").textContent = "Задайте новый пароль";
-      document.getElementById("authDescription").textContent = "Придумайте пароль длиной не менее 8 символов.";
-      document.getElementById("passwordNewValue").focus();
-    }
-
-    function clearPasswordResetQuery() {
-      const currentUrl = new URL(window.location.href);
-      currentUrl.searchParams.delete("password-reset");
-      history.replaceState(null, "", currentUrl.toString());
-    }
-
     document.getElementById("showPasswordAuthButton").addEventListener("click", () => {
       document.getElementById("authForm").hidden = true;
-      document.getElementById("showEmailAuthButton").hidden = true;
       document.getElementById("showPasswordAuthButton").hidden = true;
       document.querySelector(".auth-divider").hidden = true;
-      document.getElementById("emailAuthForm").hidden = true;
       document.getElementById("passwordAuthForm").hidden = false;
       setPasswordAuthMode("login");
-      document.getElementById("passwordAuthEmail").focus();
+      document.getElementById("passwordAuthUsername").focus();
     });
 
     document.getElementById("passwordLoginModeButton").addEventListener("click", () => setPasswordAuthMode("login"));
     document.getElementById("passwordRegisterModeButton").addEventListener("click", () => setPasswordAuthMode("register"));
 
     document.getElementById("passwordAuthBackButton").addEventListener("click", () => {
-      if (passwordResetMode) clearPasswordResetQuery();
       setPasswordAuthMode("login");
       document.getElementById("passwordAuthForm").hidden = true;
       document.getElementById("authForm").hidden = false;
-      document.getElementById("showEmailAuthButton").hidden = false;
       document.getElementById("showPasswordAuthButton").hidden = false;
       document.querySelector(".auth-divider").hidden = false;
       document.getElementById("authTitle").textContent = "Добро пожаловать";
@@ -3108,55 +2975,20 @@
       document.getElementById("authDisplayName").focus();
     });
 
-    document.getElementById("passwordForgotButton").addEventListener("click", async () => {
-      const identity = document.getElementById("passwordAuthEmail").value.trim().toLowerCase();
-      const email = identity.includes("@") ? identity : "";
-      setError("passwordAuthError", "");
-      document.getElementById("passwordAuthError").classList.remove("auth-success");
-      if (!email) {
-        setError("passwordAuthError", "У username-аккаунта без email нельзя восстановить забытый пароль.");
-        return;
-      }
-      try {
-        if (!supabaseClient) throw new Error("Не удалось подключиться к Supabase. Проверьте интернет и обновите страницу.");
-        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-          redirectTo: getAuthRedirectUrl(true)
-        });
-        if (error) throw error;
-        document.getElementById("passwordAuthError").classList.add("auth-success");
-        setError("passwordAuthError", `Если аккаунт существует, ссылка сброса отправлена на ${email}.`);
-      } catch (error) {
-        console.error("Не удалось отправить ссылку сброса пароля:", error);
-        setError("passwordAuthError", error.message || "Не удалось отправить ссылку сброса.");
-      }
-    });
-
     document.getElementById("passwordAuthForm").addEventListener("submit", async event => {
       event.preventDefault();
       const submit = document.getElementById("passwordAuthSubmit");
-      const identity = document.getElementById("passwordAuthEmail").value.trim().toLowerCase().replace(/^@/, "");
+      const username = normalizeAuthUsername("passwordAuthUsername", "passwordAuthError");
       const password = document.getElementById("passwordAuthPassword").value;
       setError("passwordAuthError", "");
       document.getElementById("passwordAuthError").classList.remove("auth-success");
       submit.disabled = true;
       try {
         if (!supabaseClient) throw new Error("Не удалось подключиться к Supabase. Проверьте интернет и обновите страницу.");
-        if (passwordResetMode) {
-          const newPassword = document.getElementById("passwordNewValue").value;
-          const confirmPassword = document.getElementById("passwordConfirmValue").value;
-          if (newPassword !== confirmPassword) throw new Error("Пароли не совпадают.");
-          if (newPassword.length < 8) throw new Error("Пароль должен содержать не менее 8 символов.");
-          const { data, error } = await supabaseClient.auth.updateUser({ password: newPassword });
-          if (error) throw error;
-          if (!data.user) throw new Error("Не удалось обновить пароль. Запросите новую ссылку.");
-          clearPasswordResetQuery();
-          await handleSignedIn(data.user);
-          finishAuthRedirect();
-        } else if (passwordAuthMode === "register") {
-          const username = normalizeAuthUsername("passwordAuthEmail", "passwordAuthError");
-          if (!username) throw new Error("Проверьте имя пользователя.");
+        if (!username) throw new Error("Проверьте имя пользователя.");
+        const authEmail = `${username}@accounts.kastom.invalid`;
+        if (passwordAuthMode === "register") {
           const displayName = document.getElementById("passwordDisplayName").value.trim() || username;
-          const authEmail = `${username}@accounts.kastom.invalid`;
           const { data, error } = await supabaseClient.auth.signUp({
             email: authEmail,
             password,
@@ -3173,13 +3005,7 @@
             setError("passwordAuthError", "Supabase всё ещё требует подтверждение email. Отключите Confirm email в настройках Email и повторите регистрацию.");
           }
         } else {
-          const isEmailLogin = identity.includes("@");
-          const username = isEmailLogin ? "" : identity;
-          if (!isEmailLogin && !/^[a-zA-Z0-9_]{3,24}$/.test(username)) {
-            throw new Error("Введите имя пользователя или адрес электронной почты.");
-          }
-          const email = isEmailLogin ? identity : `${username}@accounts.kastom.invalid`;
-          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email: authEmail, password });
           if (error) throw error;
           if (!data.user) throw new Error("Не удалось войти. Проверьте почту и пароль.");
           await handleSignedIn(data.user);
@@ -3190,106 +3016,6 @@
         setError("passwordAuthError", error.message || "Не удалось выполнить операцию с аккаунтом.");
       } finally {
         submit.disabled = false;
-      }
-    });
-
-    async function requestEmailLink(email) {
-      const displayName = document.getElementById("authEmailDisplayName").value.trim() || email.split("@")[0];
-      const username = normalizeAuthUsername("authEmailUsername", "emailAuthError");
-      if (!username) throw new Error("Проверьте имя пользователя.");
-      const { error } = await supabaseClient.auth.signInWithOtp({
-        email,
-        options: {
-          shouldCreateUser: true,
-          data: { display_name: displayName, username },
-          emailRedirectTo: getAuthRedirectUrl()
-        }
-      });
-      if (error) throw error;
-    }
-
-    document.getElementById("emailAuthForm").addEventListener("submit", async event => {
-      event.preventDefault();
-      const email = document.getElementById("authEmail").value.trim().toLowerCase();
-      const submit = document.getElementById("emailAuthSubmit");
-      setError("emailAuthError", "");
-      document.getElementById("emailAuthError").classList.remove("auth-success");
-      submit.disabled = true;
-      try {
-        if (!supabaseClient) throw new Error("Не удалось подключиться к Supabase. Проверьте интернет и обновите страницу.");
-        if (!emailLinkSent) {
-          await requestEmailLink(email);
-          emailLinkSent = true;
-          emailLinkAddress = email;
-          document.getElementById("authEmail").readOnly = true;
-          document.getElementById("authEmailNameField").hidden = true;
-          document.getElementById("authEmailUsername").required = false;
-          submit.hidden = true;
-          document.getElementById("emailAuthResendButton").hidden = false;
-          startEmailResendCooldown();
-          document.getElementById("authTitle").textContent = "Проверьте почту";
-          document.getElementById("authDescription").textContent = `Мы отправили ссылку на ${email}. Откройте последнее письмо в этом браузере, чтобы войти. Проверьте папку «Спам», если письма нет.`;
-          document.getElementById("emailAuthError").classList.add("auth-success");
-          setError("emailAuthError", `Ссылка отправлена на ${email}. Откройте её в этом браузере.`);
-        }
-      } catch (error) {
-        console.error("Не удалось выполнить вход по email:", error);
-        setError("emailAuthError", error.message || "Не удалось выполнить вход.");
-      } finally {
-        submit.disabled = false;
-      }
-    });
-
-    function startEmailResendCooldown(seconds = 60) {
-      clearInterval(emailResendTimer);
-      const button = document.getElementById("emailAuthResendButton");
-      emailResendSeconds = seconds;
-      button.disabled = true;
-      button.textContent = `Повторить через ${emailResendSeconds} с`;
-      emailResendTimer = setInterval(() => {
-        emailResendSeconds -= 1;
-        if (emailResendSeconds <= 0) {
-          clearInterval(emailResendTimer);
-          emailResendTimer = null;
-          emailResendSeconds = 0;
-          button.disabled = false;
-          button.textContent = "Отправить ссылку повторно";
-          return;
-        }
-        button.textContent = `Повторить через ${emailResendSeconds} с`;
-      }, 1000);
-    }
-
-    function resetEmailResendCooldown() {
-      clearInterval(emailResendTimer);
-      emailResendTimer = null;
-      emailResendSeconds = 0;
-      const button = document.getElementById("emailAuthResendButton");
-      button.disabled = false;
-      button.textContent = "Отправить ссылку повторно";
-    }
-
-    document.getElementById("emailAuthResendButton").addEventListener("click", async event => {
-      const button = event.currentTarget;
-      const email = document.getElementById("authEmail").value.trim().toLowerCase();
-      const errorElement = document.getElementById("emailAuthError");
-      setError("emailAuthError", "");
-      errorElement.classList.remove("auth-success");
-      button.disabled = true;
-      try {
-        if (!supabaseClient) throw new Error("Не удалось подключиться к Supabase. Проверьте интернет и обновите страницу.");
-        if (!emailLinkSent || email !== emailLinkAddress) {
-          throw new Error("Вернитесь назад и запросите ссылку для актуального адреса почты.");
-        }
-        await requestEmailLink(email);
-        errorElement.classList.add("auth-success");
-        setError("emailAuthError", `Новая ссылка отправлена на ${email}. Откройте последнее письмо в этом браузере.`);
-        startEmailResendCooldown();
-      } catch (error) {
-        console.error("Не удалось повторно отправить ссылку:", error);
-        setError("emailAuthError", error.message || "Не удалось отправить ссылку повторно.");
-      } finally {
-        if (emailResendSeconds === 0) button.disabled = false;
       }
     });
 
