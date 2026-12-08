@@ -730,7 +730,7 @@
           <input class="dialog-input" id="passwordDisplayName" maxlength="60" placeholder="Ваше имя" autocomplete="name">
           <div class="field-help">Для этого аккаунта email не нужен. Если забудете пароль, восстановить его будет нельзя.</div>
         </div>
-        <div id="passwordLoginFields">
+        <div>
           <label class="field-label" for="passwordAuthPassword">Пароль</label>
           <input class="dialog-input" id="passwordAuthPassword" type="password" minlength="8" autocomplete="current-password" required>
         </div>
@@ -2937,8 +2937,8 @@
       passwordAuthMode = mode;
       document.getElementById("passwordAuthModeSwitch").hidden = false;
       document.getElementById("passwordRegistrationFields").hidden = mode !== "register";
-      document.getElementById("passwordLoginFields").hidden = mode !== "login";
       document.getElementById("passwordAuthUsername").required = true;
+      document.getElementById("passwordAuthPassword").autocomplete = mode === "register" ? "new-password" : "current-password";
       document.getElementById("passwordIdentityHelp").hidden = mode !== "register";
       document.getElementById("passwordLoginModeButton").setAttribute("aria-pressed", String(mode === "login"));
       document.getElementById("passwordRegisterModeButton").setAttribute("aria-pressed", String(mode === "register"));
