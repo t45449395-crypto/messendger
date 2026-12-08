@@ -6,14 +6,15 @@ self.addEventListener("push", event => {
     console.error("Invalid push notification payload:", error);
   }
 
-  const title = typeof payload.title === "string" ? payload.title.slice(0, 80) : "Чаты";
+  const title = typeof payload.title === "string" ? payload.title.slice(0, 80) : "Kastom";
   const options = {
     body: typeof payload.body === "string" ? payload.body.slice(0, 180) : "У вас новое уведомление.",
     tag: typeof payload.tag === "string" ? payload.tag.slice(0, 100) : "chat-notification",
     renotify: false,
     data: {
       conversationId: typeof payload.conversationId === "string" ? payload.conversationId : "",
-      callId: typeof payload.callId === "string" ? payload.callId : ""
+      callId: typeof payload.callId === "string" ? payload.callId : "",
+      premiumRequestId: typeof payload.premiumRequestId === "string" ? payload.premiumRequestId : ""
     }
   };
 
@@ -29,6 +30,9 @@ self.addEventListener("notificationclick", event => {
   }
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.callId || "")) {
     url.searchParams.set("incomingCall", data.callId);
+  }
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.premiumRequestId || "")) {
+    url.searchParams.set("premiumRequest", data.premiumRequestId);
   }
 
   event.waitUntil((async () => {

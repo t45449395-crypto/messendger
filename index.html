@@ -94,6 +94,7 @@
     .icon-button:hover { background: #ffffff10; color: white; }
     .icon-button:focus-visible, .filter:focus-visible, .chat-row:focus-visible, .premium-promo:focus-visible { outline: 2px solid #65b5ff; outline-offset: 2px; }
     .icon-button svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    #emojiButton svg { width: 22px; height: 22px; }
     .search-wrap {
       position: relative;
       flex: 1;
@@ -824,7 +825,9 @@
           <div class="emoji-grid" id="emojiGrid" role="group" aria-label="Результаты поиска эмодзи"></div>
         </section>
         <form class="composer" id="messageForm">
-          <button class="icon-button" type="button" id="emojiButton" aria-label="Открыть выбор эмодзи" title="Эмодзи" aria-expanded="false" aria-controls="emojiPicker">☺</button>
+          <button class="icon-button" type="button" id="emojiButton" aria-label="Открыть выбор эмодзи" title="Эмодзи" aria-expanded="false" aria-controls="emojiPicker">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14.2c.9 1.3 2.2 2 4 2s3.1-.7 4-2"/><path d="M8.8 9.5h.01M15.2 9.5h.01"/></svg>
+          </button>
           <button class="icon-button" type="button" id="attachButton" aria-label="Прикрепить файл" title="Прикрепить файл">
             <svg viewBox="0 0 24 24"><path d="m8 12.5 7.8-7.8a4 4 0 0 1 5.7 5.7L10 21.9a6 6 0 0 1-8.5-8.5L12 2.9"/></svg>
           </button>
@@ -1117,6 +1120,8 @@
     let emailResendSeconds = 0;
     let emailResendTimer = null;
     let isPremiumActive = false;
+    let isAppOwner = false;
+    let activePremiumRequestsChannel = null;
     const THEME_PREFERENCE_KEY = "kastom-theme";
     const AVAILABLE_THEMES = ["blue", "violet", "mint", "gold", "rose", "ocean", "forest"];
     const PREMIUM_THEMES = ["gold", "rose", "ocean", "forest"];
@@ -1693,6 +1698,11 @@
         if (requestedConversation && chats.some(chat => chat.id === requestedConversation)) {
           await selectChat(requestedConversation);
         }
+        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          new URLSearchParams(location.search).get("premiumRequest") || ""
+        )) {
+          document.getElementById("premiumModal").classList.add("open");
+        }
         subscribeToMessages();
         initializePushStatus().catch(error => {
           console.error("Не удалось проверить push-уведомления:", error);
@@ -2148,6 +2158,37 @@
 
     document.getElementById("headerProfileButton").addEventListener("click", openActiveChatProfile);
 
+    function subscribeToPremiumRequests() {
+      if (!currentUser || !isAppOwner || activePremiumRequestsChannel) return;
+      activePremiumRequestsChannel = supabaseClient.channel(`premium-requests-${currentUser.id}`)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "premium_requests" }, payload => {
+          if (!isAppOwner || !payload.new?.id) return;
+          showToast("Новая заявка Premium. Откройте Premium для проверки.");
+          loadPremiumOwnerRequests().catch(error => {
+            console.error("Не удалось обновить список Premium-заявок:", error);
+          });
+          if (document.visibilityState === "hidden" && "Notification" in window && Notification.permission === "granted") {
+            const notification = new Notification("Новая заявка Kastom Premium", {
+              body: "Откройте Kastom, чтобы рассмотреть заявку."
+            });
+            notification.onclick = () => {
+              window.focus();
+              document.getElementById("premiumModal").classList.add("open");
+              refreshPremiumStatus();
+            };
+          }
+        })
+        .subscribe(channelStatus => {
+          if (channelStatus === "SUBSCRIBED") {
+            loadPremiumOwnerRequests().catch(error => {
+              console.error("Не удалось загрузить Premium-заявки:", error);
+            });
+          } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(channelStatus)) {
+            activePremiumRequestsChannel = null;
+          }
+        });
+    }
+
     async function refreshPremiumStatus() {
       const status = document.getElementById("premiumAccountStatus");
       const requestStatus = document.getElementById("premiumRequestStatus");
@@ -2159,6 +2200,7 @@
         ? `@${currentProfile.username}`
         : "текущего аккаунта";
       if (isDemoMode || !currentUser || !supabaseClient) {
+        isAppOwner = false;
         isPremiumActive = false;
         status.textContent = "Для Premium нужен аккаунт Kastom.";
         requestStatus.textContent = "Заявки доступны после подключения Supabase и применения актуальной schema.sql.";
@@ -2168,9 +2210,16 @@
         if (PREMIUM_THEMES.includes(activeTheme)) setTheme("blue");
         return;
       }
-      const { data: isOwner, error: ownerError } = await supabaseClient.rpc("is_app_owner");
-      if (!ownerError && isOwner) {
+      const { data: ownerResult, error: ownerError } = await supabaseClient.rpc("is_app_owner");
+      isAppOwner = !ownerError && ownerResult === true;
+      document.getElementById("accountBadge").textContent = isAppOwner ? "Владелец" : "Аккаунт";
+      if (!isAppOwner && activePremiumRequestsChannel) {
+        await supabaseClient.removeChannel(activePremiumRequestsChannel);
+        activePremiumRequestsChannel = null;
+      }
+      if (isAppOwner) {
         ownerPanel.hidden = false;
+        subscribeToPremiumRequests();
         loadPremiumOwnerRequests().catch(error => {
           console.error("Не удалось загрузить Premium-заявки:", error);
           document.getElementById("premiumOwnerRequests").textContent = `Не удалось загрузить заявки: ${error.message}`;
@@ -2182,13 +2231,16 @@
         .eq("user_id", currentUser.id)
         .maybeSingle();
       if (error) {
-        isPremiumActive = false;
+        isPremiumActive = isAppOwner;
         console.error("Не удалось проверить Premium:", error);
-        status.textContent = `Не удалось получить статус: ${error.message}`;
+        status.textContent = isAppOwner ? "Premium владельца активен." : `Не удалось получить статус: ${error.message}`;
       } else {
         const periodEnd = data?.current_period_end ? new Date(data.current_period_end) : null;
-        isPremiumActive = data?.status === "active" && (!periodEnd || periodEnd.getTime() > Date.now());
-        if (isPremiumActive) {
+        const subscriptionActive = data?.status === "active" && (!periodEnd || periodEnd.getTime() > Date.now());
+        isPremiumActive = isAppOwner || subscriptionActive;
+        if (isAppOwner) {
+          status.textContent = "Premium владельца активен.";
+        } else if (subscriptionActive) {
           const expiry = periodEnd
             ? ` · до ${new Intl.DateTimeFormat("ru", { dateStyle: "medium" }).format(periodEnd)}`
             : "";
@@ -2240,7 +2292,7 @@
       const requestHandled = request?.status === "pending" || request?.status === "approved";
       requestButton.disabled = isPremiumActive || requestHandled;
       requestButton.textContent = isPremiumActive
-        ? "Premium активен"
+        ? isAppOwner ? "Premium владельца" : "Premium активен"
         : request?.status === "pending"
           ? "Заявка на рассмотрении"
           : request?.status === "approved"
@@ -2301,9 +2353,14 @@
       status.classList.remove("success");
       status.textContent = "Отправляем заявку…";
       try {
-        const { error } = await supabaseClient.from("premium_requests")
-          .insert({ user_id: currentUser.id });
+        const { data: request, error } = await supabaseClient.from("premium_requests")
+          .insert({ user_id: currentUser.id })
+          .select("id")
+          .single();
         if (error) throw error;
+        dispatchPush("premium_request", request.id).catch(pushError => {
+          console.error("Не удалось отправить уведомление о заявке Premium:", pushError);
+        });
         status.classList.add("success");
         status.textContent = "Заявка отправлена. Владелец проверит её вручную.";
         button.textContent = "Заявка на рассмотрении";

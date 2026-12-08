@@ -976,5 +976,20 @@ begin
     when undefined_object then
       raise notice 'Create the supabase_realtime publication before enabling call history updates.';
   end;
+  begin
+    if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+       and not exists (
+         select 1
+         from pg_publication_tables
+         where pubname = 'supabase_realtime'
+           and schemaname = 'public'
+           and tablename = 'premium_requests'
+       ) then
+      alter publication supabase_realtime add table public.premium_requests;
+    end if;
+  exception
+    when undefined_object then
+      raise notice 'Create the supabase_realtime publication before enabling Premium request updates.';
+  end;
 end;
 $$;

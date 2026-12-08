@@ -44,7 +44,7 @@ Deno.serve(async request => {
     }
     const action = (body as { action?: unknown }).action;
     const id = (body as { id?: unknown }).id;
-    if (typeof action !== "string" || !["message", "call"].includes(action) ||
+    if (typeof action !== "string" || !["message", "call", "premium_request"].includes(action) ||
         typeof id !== "string" || !uuidPattern.test(id)) {
       return respond(400, { error: "Invalid notification request." });
     }
@@ -87,7 +87,7 @@ Deno.serve(async request => {
         tag: `message-${message.id}`,
         conversationId: message.conversation_id
       };
-    } else {
+    } else if (action === "call") {
       const { data: signal, error: signalError } = await admin.from("call_signals")
         .select("id, call_id, sender_id, recipient_id, kind, payload, created_at")
         .eq("id", id).gte("created_at", new Date(Date.now() - 60000).toISOString()).maybeSingle();
@@ -111,6 +111,31 @@ Deno.serve(async request => {
         body: signal.payload?.callKind === "video" ? "Входящий видеозвонок" : "Входящий аудиозвонок",
         tag: `call-${signal.call_id}`,
         callId: signal.call_id
+      };
+    } else {
+      const { data: premiumRequest, error: requestError } = await admin.from("premium_requests")
+        .select("id, user_id, status")
+        .eq("id", id)
+        .maybeSingle();
+      if (requestError) throw requestError;
+      if (!premiumRequest || premiumRequest.user_id !== user.id || premiumRequest.status !== "pending") {
+        return respond(404, { error: "Premium request not found." });
+      }
+
+      const [{ data: owners, error: ownersError }, { data: applicant, error: applicantError }] = await Promise.all([
+        admin.from("app_owners").select("user_id"),
+        admin.from("profiles").select("display_name, username").eq("id", user.id).maybeSingle()
+      ]);
+      if (ownersError) throw ownersError;
+      if (applicantError) throw applicantError;
+      targetIds = (owners || []).map((owner: { user_id: string }) => owner.user_id);
+      const applicantName = applicant?.display_name || "Пользователь";
+      const applicantUsername = applicant?.username ? ` (@${applicant.username})` : "";
+      notification = {
+        title: "Новая заявка Kastom Premium",
+        body: `${applicantName}${applicantUsername} просит включить Premium.`,
+        tag: `premium-request-${premiumRequest.id}`,
+        premiumRequestId: premiumRequest.id
       };
     }
 
