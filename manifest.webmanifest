@@ -1,7 +1,7 @@
 {
-  "name": "Чаты",
-  "short_name": "Чаты",
-  "description": "Чаты, звонки и профили",
+  "name": "Kastom — мессенджер",
+  "short_name": "Kastom",
+  "description": "Сообщения, звонки и сообщества",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
