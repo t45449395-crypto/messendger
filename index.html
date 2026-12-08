@@ -746,15 +746,14 @@
           <button class="auth-mode-button" id="passwordRegisterModeButton" type="button" aria-pressed="false">Регистрация</button>
         </div>
         <div id="passwordEmailField">
-          <label class="field-label" for="passwordAuthEmail">Электронная почта</label>
-          <input class="dialog-input" id="passwordAuthEmail" type="email" maxlength="254" placeholder="name@example.com" autocomplete="email" required>
+          <label class="field-label" for="passwordAuthEmail">Имя пользователя или почта</label>
+          <input class="dialog-input" id="passwordAuthEmail" type="text" maxlength="254" placeholder="@username" autocomplete="username" required>
+          <div class="field-help" id="passwordIdentityHelp" hidden>3–24 символа: латинские буквы, цифры и подчёркивание.</div>
         </div>
         <div id="passwordRegistrationFields" hidden>
           <label class="field-label" for="passwordDisplayName">Как вас называть</label>
           <input class="dialog-input" id="passwordDisplayName" maxlength="60" placeholder="Ваше имя" autocomplete="name">
-          <label class="field-label" for="passwordUsername">Имя пользователя</label>
-          <input class="dialog-input" id="passwordUsername" maxlength="24" placeholder="Например, alex_neo" autocomplete="username" pattern="[A-Za-z0-9_]{3,24}">
-          <div class="field-help">3–24 символа: латинские буквы, цифры и подчёркивание.</div>
+          <div class="field-help">Для этого аккаунта email не нужен. Если забудете пароль, восстановить его будет нельзя.</div>
         </div>
         <div id="passwordLoginFields">
           <label class="field-label" for="passwordAuthPassword">Пароль</label>
@@ -3028,7 +3027,12 @@
       document.getElementById("passwordLoginFields").hidden = mode !== "login";
       document.getElementById("passwordResetFields").hidden = true;
       document.getElementById("passwordAuthEmail").required = true;
-      document.getElementById("passwordUsername").required = mode === "register";
+      const identityLabel = document.querySelector('label[for="passwordAuthEmail"]');
+      identityLabel.textContent = mode === "register" ? "Имя пользователя" : "Имя пользователя или почта";
+      document.getElementById("passwordAuthEmail").placeholder = mode === "register" ? "Например, alex_neo" : "@username или name@example.com";
+      document.getElementById("passwordIdentityHelp").hidden = mode !== "register";
+      if (mode === "register") document.getElementById("passwordAuthEmail").setAttribute("pattern", "[A-Za-z0-9_]{3,24}");
+      else document.getElementById("passwordAuthEmail").removeAttribute("pattern");
       document.getElementById("passwordAuthPassword").required = mode !== "reset";
       document.getElementById("passwordNewValue").required = false;
       document.getElementById("passwordConfirmValue").required = false;
@@ -3105,12 +3109,12 @@
     });
 
     document.getElementById("passwordForgotButton").addEventListener("click", async () => {
-      const email = document.getElementById("passwordAuthEmail").value.trim().toLowerCase();
+      const identity = document.getElementById("passwordAuthEmail").value.trim().toLowerCase();
+      const email = identity.includes("@") ? identity : "";
       setError("passwordAuthError", "");
       document.getElementById("passwordAuthError").classList.remove("auth-success");
       if (!email) {
-        setError("passwordAuthError", "Сначала укажите электронную почту.");
-        document.getElementById("passwordAuthEmail").focus();
+        setError("passwordAuthError", "У username-аккаунта без email нельзя восстановить забытый пароль.");
         return;
       }
       try {
@@ -3130,7 +3134,7 @@
     document.getElementById("passwordAuthForm").addEventListener("submit", async event => {
       event.preventDefault();
       const submit = document.getElementById("passwordAuthSubmit");
-      const email = document.getElementById("passwordAuthEmail").value.trim().toLowerCase();
+      const identity = document.getElementById("passwordAuthEmail").value.trim().toLowerCase().replace(/^@/, "");
       const password = document.getElementById("passwordAuthPassword").value;
       setError("passwordAuthError", "");
       document.getElementById("passwordAuthError").classList.remove("auth-success");
@@ -3149,15 +3153,15 @@
           await handleSignedIn(data.user);
           finishAuthRedirect();
         } else if (passwordAuthMode === "register") {
-          const username = normalizeAuthUsername("passwordUsername", "passwordAuthError");
+          const username = normalizeAuthUsername("passwordAuthEmail", "passwordAuthError");
           if (!username) throw new Error("Проверьте имя пользователя.");
-          const displayName = document.getElementById("passwordDisplayName").value.trim() || email.split("@")[0];
+          const displayName = document.getElementById("passwordDisplayName").value.trim() || username;
+          const authEmail = `${username}@accounts.kastom.invalid`;
           const { data, error } = await supabaseClient.auth.signUp({
-            email,
+            email: authEmail,
             password,
             options: {
               data: { display_name: displayName, username },
-              emailRedirectTo: getAuthRedirectUrl()
             }
           });
           if (error) throw error;
@@ -3166,10 +3170,15 @@
             await handleSignedIn(data.user);
             finishAuthRedirect();
           } else {
-            document.getElementById("passwordAuthError").classList.add("auth-success");
-            setError("passwordAuthError", "Проверьте почту и подтвердите адрес. После этого войдите с паролем.");
+            setError("passwordAuthError", "Supabase всё ещё требует подтверждение email. Отключите Confirm email в настройках Email и повторите регистрацию.");
           }
         } else {
+          const isEmailLogin = identity.includes("@");
+          const username = isEmailLogin ? "" : identity;
+          if (!isEmailLogin && !/^[a-zA-Z0-9_]{3,24}$/.test(username)) {
+            throw new Error("Введите имя пользователя или адрес электронной почты.");
+          }
+          const email = isEmailLogin ? identity : `${username}@accounts.kastom.invalid`;
           const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
           if (error) throw error;
           if (!data.user) throw new Error("Не удалось войти. Проверьте почту и пароль.");
