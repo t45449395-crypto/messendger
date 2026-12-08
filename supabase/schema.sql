@@ -215,6 +215,28 @@ create table if not exists public.user_subscriptions (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.app_owners (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.premium_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  status text not null default 'pending'
+    check (status in ('pending', 'approved', 'rejected')),
+  created_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  constraint premium_requests_review_state check (
+    (status = 'pending' and reviewed_at is null)
+    or (status <> 'pending' and reviewed_at is not null)
+  )
+);
+
+create unique index if not exists premium_requests_one_pending_per_user_idx
+  on public.premium_requests (user_id)
+  where status = 'pending';
+
 insert into public.conversation_members (conversation_id, user_id)
 select c.id, member.user_id
 from public.conversations c
@@ -287,7 +309,11 @@ begin
   insert into public.profiles (id, username, display_name)
   values (
     new.id,
-    'guest_' || substr(replace(new.id::text, '-', ''), 1, 12),
+    case
+      when lower(coalesce(new.raw_user_meta_data ->> 'username', '')) ~ '^[a-zA-Z0-9_]{3,24}$'
+        then lower(new.raw_user_meta_data ->> 'username')
+      else 'guest_' || substr(replace(new.id::text, '-', ''), 1, 12)
+    end,
     coalesce(nullif(btrim(new.raw_user_meta_data ->> 'display_name'), ''), 'Пользователь')
   )
   on conflict (id) do nothing;
@@ -429,6 +455,60 @@ as $$
     );
 $$;
 
+create or replace function public.is_app_owner()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.app_owners
+    where user_id = (select auth.uid())
+  );
+$$;
+
+create or replace function public.review_premium_request(
+  p_request_id uuid,
+  p_approve boolean,
+  p_days integer default 30
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  requested_user_id uuid;
+begin
+  if not public.is_app_owner() then
+    raise exception 'Owner access required';
+  end if;
+  if p_approve and (p_days is null or p_days not between 1 and 3650) then
+    raise exception 'Premium duration must be between 1 and 3650 days';
+  end if;
+
+  update public.premium_requests
+  set status = case when p_approve then 'approved' else 'rejected' end,
+      reviewed_at = now()
+  where id = p_request_id and status = 'pending'
+  returning user_id into requested_user_id;
+
+  if requested_user_id is null then
+    raise exception 'Pending Premium request not found';
+  end if;
+
+  if p_approve then
+    insert into public.user_subscriptions (user_id, plan_key, status, current_period_end)
+    values (requested_user_id, 'premium', 'active', now() + make_interval(days => p_days))
+    on conflict (user_id) do update
+    set plan_key = excluded.plan_key,
+        status = excluded.status,
+        current_period_end = excluded.current_period_end;
+  end if;
+end;
+$$;
+
 drop trigger if exists messages_touch_conversation on public.messages;
 create trigger messages_touch_conversation
   after insert on public.messages
@@ -440,6 +520,8 @@ alter table public.messages enable row level security;
 alter table public.gift_catalog enable row level security;
 alter table public.user_gifts enable row level security;
 alter table public.user_subscriptions enable row level security;
+alter table public.app_owners enable row level security;
+alter table public.premium_requests enable row level security;
 alter table public.conversation_members enable row level security;
 alter table public.call_signals enable row level security;
 alter table public.call_history enable row level security;
@@ -567,6 +649,20 @@ drop policy if exists "Users can view their own subscription status" on public.u
 create policy "Users can view their own subscription status"
   on public.user_subscriptions for select to authenticated
   using ((select auth.uid()) = user_id);
+
+drop policy if exists "Users can read their own Premium requests" on public.premium_requests;
+create policy "Users can read their own Premium requests"
+  on public.premium_requests for select to authenticated
+  using ((select auth.uid()) = user_id or public.is_app_owner());
+
+drop policy if exists "Users can request their own Premium access" on public.premium_requests;
+create policy "Users can request their own Premium access"
+  on public.premium_requests for insert to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and status = 'pending'
+    and reviewed_at is null
+  );
 
 create or replace function public.search_profiles(search_term text)
 returns table (id uuid, username text, display_name text, about text)
@@ -753,6 +849,13 @@ grant select on public.gift_catalog to authenticated;
 grant select on public.user_gifts to authenticated;
 grant update (is_pinned) on public.user_gifts to authenticated;
 grant select on public.user_subscriptions to authenticated;
+revoke all on public.app_owners from public, anon, authenticated;
+revoke all on function public.is_app_owner() from public, anon;
+grant execute on function public.is_app_owner() to authenticated;
+revoke all on function public.review_premium_request(uuid, boolean, integer) from public, anon;
+grant execute on function public.review_premium_request(uuid, boolean, integer) to authenticated;
+revoke all on public.premium_requests from public, anon;
+grant select, insert on public.premium_requests to authenticated;
 revoke all on function public.is_conversation_member(uuid, uuid) from public, anon;
 grant execute on function public.is_conversation_member(uuid, uuid) to authenticated;
 

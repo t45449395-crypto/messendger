@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#17212b">
-  <meta name="description" content="Бесплатные личные сообщения и профили пользователей">
+  <meta name="description" content="Kastom — сообщения, звонки и сообщества">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://mihxvkeogwwfzokmwqkt.supabase.co">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <title>Чаты — сообщения и звонки</title>
+  <title>Kastom — сообщения и звонки</title>
   <style>
     :root {
       color-scheme: dark;
@@ -29,6 +29,18 @@
       --gold: #f0c875;
       --gold-soft: #d3a94a;
     }
+    body[data-theme="violet"] { --blue: #a18bff; --incoming: #242439; --outgoing: #53447f; }
+    body[data-theme="mint"] { --blue: #45c6a4; --incoming: #19322f; --outgoing: #236657; }
+    body[data-theme="gold"] { --blue: #e0b957; --incoming: #30291e; --outgoing: #715522; }
+    body[data-theme="rose"] { --blue: #f27b9b; --incoming: #35232d; --outgoing: #794052; }
+    body[data-theme="ocean"] { --blue: #55c5d6; --incoming: #1b303a; --outgoing: #286575; }
+    body[data-theme="forest"] { --blue: #93c66c; --incoming: #263426; --outgoing: #4c6938; }
+    body[data-wallpaper="grid"] .messages { background-color: var(--page); background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px); background-size: 28px 28px; }
+    body[data-wallpaper="diagonal"] .messages { background-color: var(--page); background-image: repeating-linear-gradient(135deg, #ffffff08 0 1px, transparent 1px 18px); }
+    body[data-wallpaper="aurora"] .messages { background-color: var(--page); background-image: linear-gradient(145deg, #318b7b24, transparent 42%), linear-gradient(320deg, #6651aa22, transparent 46%); }
+    body[data-density="compact"] .messages { gap: 4px; }
+    body[data-density="compact"] .message { padding: 6px 9px 5px; border-radius: 10px; }
+    body[data-motion="off"] .message { animation: none; }
 
     * { box-sizing: border-box; }
     body {
@@ -125,11 +137,11 @@
       white-space: nowrap;
     }
     .filter:hover { background: #ffffff0d; }
-    .filter.active { background: linear-gradient(135deg, #337ebc, #2b5278); color: white; box-shadow: inset 0 1px #ffffff18; }
+    .filter.active { background: linear-gradient(135deg, var(--blue), var(--outgoing)); color: white; box-shadow: inset 0 1px #ffffff18; }
     .sidebar-tabs { display: flex; gap: 8px; padding: 4px 16px 10px; }
     .sidebar-tab { flex: 1; padding: 9px 12px; border: 0; border-radius: 12px; background: transparent; color: #aab7c3; cursor: pointer; }
     .sidebar-tab:hover { background: #ffffff0d; }
-    .sidebar-tab.active { background: #2b5278; color: white; }
+    .sidebar-tab.active { background: var(--outgoing); color: white; }
     .call-history-list[hidden], .chat-list[hidden], .filters[hidden] { display: none; }
     .call-history-list { flex: 1; overflow: auto; padding: 0 10px 12px; }
     .call-history-item { display: flex; align-items: center; gap: 9px; margin: 4px 0; padding: 8px; border: 1px solid transparent; border-radius: 12px; background: #ffffff05; }
@@ -141,13 +153,13 @@
     .call-history-status { flex: 0 0 auto; color: #96a9b9; font-size: 11px; }
     .call-history-status.missed, .call-history-status.declined { color: #ef8585; }
     .call-history-status.answered, .call-history-status.ended { color: #68c99b; }
-    .call-again-button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #2b5278; color: white; cursor: pointer; }
+    .call-again-button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--outgoing); color: white; cursor: pointer; }
     .call-again-button:hover { background: #3771a3; }
     .notification-settings { display: flex; align-items: center; gap: 12px; margin: 10px 2px 14px; padding: 12px; border: 1px solid #ffffff12; border-radius: 14px; background: #ffffff06; }
     .notification-copy { flex: 1; min-width: 0; }
     .notification-title { display: block; font-size: 12px; font-weight: 600; }
     .notification-status { display: block; margin-top: 3px; color: #91a0ac; font-size: 11px; }
-    .notification-toggle { flex: 0 0 auto; padding: 8px 11px; border: 1px solid #ffffff20; border-radius: 10px; background: #2b5278; color: white; cursor: pointer; }
+    .notification-toggle { flex: 0 0 auto; padding: 8px 11px; border: 1px solid #ffffff20; border-radius: 10px; background: var(--outgoing); color: white; cursor: pointer; }
     .premium-promo {
       display: flex;
       align-items: center;
@@ -180,7 +192,7 @@
       user-select: none;
     }
     .chat-row:hover { background: #ffffff08; }
-    .chat-row.selected { background: #2b5278; }
+    .chat-row.selected { background: color-mix(in srgb, var(--outgoing) 82%, transparent); }
     .avatar {
       position: relative;
       display: grid;
@@ -209,7 +221,7 @@
       background: #45c486;
       content: "";
     }
-    .chat-row.selected .avatar.online::after { border-color: #2b5278; }
+    .chat-row.selected .avatar.online::after { border-color: var(--outgoing); }
     .chat-copy { flex: 1; min-width: 0; }
     .chat-first, .chat-second { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .chat-name { overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
@@ -231,7 +243,7 @@
       height: 20px;
       padding: 0 6px;
       border-radius: 12px;
-      background: #3390ec;
+      background: var(--blue);
       color: white;
       font-size: 11px;
       font-weight: 600;
@@ -254,7 +266,8 @@
     .profile-name { flex: 1; color: #edf2f5; font-weight: 600; }
     .online-label { color: #45c486; font-size: 12px; }
     .account-badge { color: #9daeba; font-size: 11px; }
-    .brand-mark { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border-radius: 11px; background: linear-gradient(145deg, #55a7ed, #337cd0); color: white; font-size: 16px; font-weight: 700; }
+    .brand-mark { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; overflow: hidden; border: 1px solid #ffffff1a; border-radius: 11px; background: #101a2a; box-shadow: 0 5px 16px #3286d044; }
+    .brand-mark img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
     .conversation {
       display: flex;
@@ -329,6 +342,8 @@
     }
     .message.incoming { align-self: flex-start; border-bottom-left-radius: 4px; }
     .message.outgoing { align-self: flex-end; background: linear-gradient(145deg, #32618a, var(--outgoing)); border-bottom-right-radius: 4px; }
+    body[data-density="compact"] .message.incoming { border-bottom-left-radius: 3px; }
+    body[data-density="compact"] .message.outgoing { border-bottom-right-radius: 3px; }
     .message-author { margin: 0 0 3px; color: #8fc5ee; font-size: 12px; font-weight: 600; }
     .message-text { white-space: pre-wrap; }
     .attachment-placeholder { display: grid; min-width: 190px; min-height: 46px; place-items: center; margin-top: 5px; padding: 9px 12px; border: 1px solid #ffffff12; border-radius: 12px; background: #ffffff08; color: #b6c6d3; font-size: 12px; }
@@ -471,10 +486,55 @@
     .premium-check { flex: 0 0 auto; color: #e9c879; font-weight: 700; }
     .premium-note { margin: 17px 0 0; padding: 11px 12px; border: 1px solid #ffffff0b; border-radius: 11px; background: #ffffff06; color: #95a4b1; font-size: 11px; line-height: 1.6; }
     .premium-account-status { margin: 13px 0 0; color: #d3bd85; font-size: 12px; }
-    .premium-price { margin-top: 20px; padding-top: 16px; border-top: 1px solid #ffffff10; color: #f6e8c6; font-size: 15px; font-weight: 650; }
-    .premium-price small { display: block; margin-top: 3px; color: #91a0ad; font-size: 11px; font-weight: 400; }
+    .premium-request-status { min-height: 18px; margin: 12px 0 0; color: #b7c8d6; font-size: 12px; line-height: 1.5; }
+    .premium-request-status.success { color: #81d9b0; }
+    .premium-dialog .dialog-actions .primary-button { width: 100%; min-height: 44px; }
     .premium-dialog .primary-button { background: linear-gradient(135deg, #d7b76e, #a98139); color: #1d2024; }
     .premium-dialog .primary-button:hover { background: linear-gradient(135deg, #e6ca82, #bd964b); }
+    .premium-dialog .primary-button:disabled { filter: saturate(.5); }
+    .theme-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .theme-option { display: flex; min-width: 0; min-height: 68px; align-items: center; gap: 10px; padding: 10px; border: 1px solid #ffffff16; border-radius: 13px; background: #ffffff06; color: #e7edf2; text-align: left; cursor: pointer; transition: border-color .16s, background .16s, transform .16s; }
+    .theme-option:hover:not(:disabled) { transform: translateY(-1px); border-color: #ffffff35; background: #ffffff0b; }
+    .theme-option[aria-pressed="true"] { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, #ffffff06); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 35%, transparent); }
+    .theme-option:disabled { cursor: not-allowed; opacity: .58; }
+    .theme-option > span:last-child { display: grid; min-width: 0; gap: 3px; }
+    .theme-option strong { overflow: hidden; font-size: 12px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .theme-option small { color: #92a1ae; font-size: 10px; line-height: 1.35; }
+    .theme-swatches { display: flex; width: 32px; height: 32px; flex: 0 0 auto; align-items: flex-end; justify-content: flex-start; gap: 3px; padding: 5px; border: 1px solid #ffffff24; border-radius: 10px; background: #17212b; }
+    .theme-swatches i { display: block; width: 9px; height: 13px; border-radius: 4px 4px 4px 1px; background: #3390ec; }
+    .theme-swatches i + i { height: 9px; background: #2b5278; }
+    .theme-swatches.violet i { background: #a18bff; }
+    .theme-swatches.violet i + i { background: #53447f; }
+    .theme-swatches.mint i { background: #45c6a4; }
+    .theme-swatches.mint i + i { background: #236657; }
+    .theme-swatches.gold i { background: #e0b957; }
+    .theme-swatches.gold i + i { background: #715522; }
+    .theme-swatches.rose i { background: #f27b9b; }
+    .theme-swatches.rose i + i { background: #794052; }
+    .theme-swatches.ocean i { background: #55c5d6; }
+    .theme-swatches.ocean i + i { background: #286575; }
+    .theme-swatches.forest i { background: #93c66c; }
+    .theme-swatches.forest i + i { background: #4c6938; }
+    .premium-preferences { display: grid; gap: 15px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #ffffff12; }
+    .premium-preference { display: grid; gap: 8px; min-width: 0; }
+    .premium-preference-label { color: #dce4ea; font-size: 12px; font-weight: 650; }
+    .premium-choice-row { display: flex; flex-wrap: wrap; gap: 7px; }
+    .premium-choice { min-height: 34px; padding: 6px 9px; border: 1px solid #ffffff18; border-radius: 9px; background: #ffffff07; color: #c4cfd8; cursor: pointer; font-size: 11px; }
+    .premium-choice[aria-pressed="true"] { border-color: #e0bd6c; background: #e0bd6c18; color: #f1d99e; }
+    .premium-choice:disabled { cursor: not-allowed; opacity: .48; }
+    .premium-accent-choice { display: grid; width: 34px; height: 34px; place-items: center; padding: 0; }
+    .premium-accent-dot { width: 18px; height: 18px; border: 2px solid #ffffff80; border-radius: 50%; background: var(--choice-color); }
+    .premium-motion-toggle { display: flex; align-items: center; gap: 9px; color: #c4cfd8; font-size: 12px; }
+    .premium-motion-toggle input { width: 16px; height: 16px; accent-color: #d7b76e; }
+    .premium-owner-panel { margin-top: 16px; padding-top: 14px; border-top: 1px solid #ffffff12; }
+    .premium-owner-panel h3 { margin: 0 0 10px; font-size: 13px; }
+    .premium-owner-request { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid #ffffff0b; }
+    .premium-owner-request-copy { flex: 1; min-width: 0; }
+    .premium-owner-request-copy strong, .premium-owner-request-copy small { display: block; overflow: hidden; text-overflow: ellipsis; }
+    .premium-owner-request-copy small { margin-top: 2px; color: #92a1ae; font-size: 11px; }
+    .premium-owner-action { padding: 6px 8px; border: 1px solid #ffffff20; border-radius: 8px; background: #ffffff0a; color: inherit; cursor: pointer; font-size: 11px; }
+    .premium-owner-action.approve { border-color: #69c89b55; color: #81d9b0; }
+    .premium-owner-action.reject { border-color: #e9898955; color: #ef9a9a; }
     .contact-results { display: grid; gap: 7px; max-height: 260px; margin-top: 14px; overflow: auto; }
     .contact-result { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px; border: 0; border-radius: 10px; background: #ffffff08; text-align: left; cursor: pointer; }
     .contact-result:hover { background: #ffffff15; }
@@ -575,6 +635,14 @@
     .field-help { margin-top: 6px; color: #8093a2; font-size: 11px; }
     @keyframes appear { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+    @media (min-width: 761px) and (max-width: 1024px) {
+      .app { grid-template-columns: minmax(290px, 320px) minmax(0, 1fr); }
+      .side-top { gap: 8px; padding: 0 12px; }
+      .conversation-header { gap: 8px; padding-right: 12px; padding-left: 12px; }
+      .header-profile-button { gap: 8px; }
+      .header-actions { gap: 0; }
+      .header-actions .icon-button { width: 38px; }
+    }
     @media (max-width: 760px) {
       .app { grid-template-columns: minmax(0, 1fr); }
       .sidebar { display: flex; }
@@ -595,6 +663,10 @@
       .call-control { width: 54px; height: 54px; }
       .call-card.has-remote-video .call-main { margin-right: 14px; margin-left: 14px; }
       .auth-card { padding: 28px 23px; border-radius: 23px; }
+      .modal-backdrop { align-items: flex-end; padding: 10px; }
+      .dialog { max-height: calc(100dvh - 20px); border-radius: 20px 20px 14px 14px; }
+      .theme-options { gap: 8px; }
+      .theme-option { min-height: 64px; gap: 8px; padding: 8px; }
       body { height: 100dvh; }
       .app { height: 100dvh; }
       .composer-wrap { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
@@ -603,6 +675,8 @@
       .header-actions { gap: 0; }
       .header-actions .icon-button { width: 36px; }
       #chatMenuButton { display: none; }
+      .side-top { gap: 6px; }
+      .side-top .icon-button { width: 38px; }
       .call-hint { padding: 0 10px; }
       .message { max-width: 90%; }
     }
@@ -624,12 +698,15 @@
   <section class="auth-screen" id="authScreen" aria-label="Вход в мессенджер">
     <div class="auth-card">
       <p class="auth-kicker">Бесплатный мессенджер</p>
-      <div class="auth-brand"><div class="brand-mark">Ч</div><div class="auth-brand-name">Чаты</div></div>
+      <div class="auth-brand"><div class="brand-mark"><img src="./icon.svg" alt=""></div><div class="auth-brand-name">Kastom</div></div>
       <h1 class="auth-title" id="authTitle">Добро пожаловать</h1>
       <p class="auth-description" id="authDescription">Общайтесь с близкими — бесплатно и без лишних настроек.</p>
       <form id="authForm">
         <label class="field-label" for="authDisplayName">Как вас называть</label>
         <input class="dialog-input" id="authDisplayName" maxlength="60" placeholder="Ваше имя (необязательно)" autocomplete="name">
+        <label class="field-label" for="authUsername">Имя пользователя</label>
+        <input class="dialog-input" id="authUsername" maxlength="24" placeholder="Например, alex_neo" autocomplete="username" pattern="[A-Za-z0-9_]{3,24}" required>
+        <div class="field-help">3–24 символа: латинские буквы, цифры и подчёркивание.</div>
         <div class="dialog-error" id="authError" role="status" aria-live="polite"></div>
         <button class="primary-button" id="authSubmit" type="submit">Продолжить без регистрации</button>
       </form>
@@ -644,6 +721,9 @@
         <div id="authEmailNameField">
           <label class="field-label" for="authEmailDisplayName">Как вас называть (для нового аккаунта)</label>
           <input class="dialog-input" id="authEmailDisplayName" maxlength="60" placeholder="Ваше имя" autocomplete="name">
+          <label class="field-label" for="authEmailUsername">Имя пользователя</label>
+          <input class="dialog-input" id="authEmailUsername" maxlength="24" placeholder="Например, alex_neo" autocomplete="username" pattern="[A-Za-z0-9_]{3,24}" required>
+          <div class="field-help">3–24 символа: латинские буквы, цифры и подчёркивание.</div>
         </div>
         <div id="authCodeFields" hidden>
           <label class="field-label" for="authEmailCode">Код из письма</label>
@@ -662,9 +742,9 @@
   <main class="app" id="app">
     <aside class="sidebar" aria-label="Список чатов">
       <div class="side-top">
-        <div class="brand-mark" aria-hidden="true">Ч</div>
-        <button class="icon-button" id="menuButton" aria-label="Меню">
-          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <div class="brand-mark" aria-hidden="true"><img src="./icon.svg" alt=""></div>
+        <button class="icon-button" id="themeButton" aria-label="Настроить оформление" title="Оформление">
+          <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.1a2.1 2.1 0 0 0 1.4-3.7 1.8 1.8 0 0 1 1.2-3.1H18a3 3 0 0 0 3-3c0-4.5-4-8.2-9-8.2Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>
         </button>
         <label class="search-wrap">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
@@ -697,7 +777,7 @@
       </section>
       <button class="premium-promo" id="premiumButton" type="button" aria-haspopup="dialog" aria-controls="premiumModal">
         <span class="premium-icon" aria-hidden="true">✦</span>
-        <span class="premium-copy"><span class="premium-title">Чаты Premium</span><span class="premium-caption">Больше возможностей — скоро</span></span>
+        <span class="premium-copy"><span class="premium-title">Kastom Premium</span><span class="premium-caption">Темы и возможности Kastom</span></span>
         <span class="premium-arrow" aria-hidden="true">›</span>
       </button>
       <button class="side-footer" id="profileButton" type="button" aria-label="Открыть отдельную страницу профиля">
@@ -792,24 +872,118 @@
       <div class="dialog-head">
         <div class="premium-heading">
           <span class="premium-heading-icon" aria-hidden="true">✦</span>
-          <span id="premiumTitle">Чаты Premium <span class="premium-badge">СКОРО</span></span>
+          <span id="premiumTitle">Kastom Premium <span class="premium-badge">РУЧНОЙ ДОСТУП</span></span>
         </div>
         <button class="icon-button" type="button" data-close="premiumModal" aria-label="Закрыть">
           <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
         </button>
       </div>
       <div class="dialog-body">
-        <p class="premium-intro">Продумываем расширенные возможности, сохраняя основные сообщения бесплатными.</p>
+        <p class="premium-intro">Расширенное оформление Kastom. Основные чаты, сообщения и звонки остаются бесплатными.</p>
         <ul class="premium-benefits">
-          <li class="premium-benefit"><span class="premium-check" aria-hidden="true">✦</span><span>Эксклюзивное оформление и темы чатов.</span></li>
-          <li class="premium-benefit"><span class="premium-check" aria-hidden="true">✦</span><span>Анимированные реакции и дополнительные эмодзи.</span></li>
-          <li class="premium-benefit"><span class="premium-check" aria-hidden="true">✦</span><span>Больше места для файлов — после подключения облачного хранилища.</span></li>
+          <li class="premium-benefit"><span class="premium-check" aria-hidden="true">✦</span><span>Четыре темы Kastom: золотая, розовая, океаническая и лесная.</span></li>
+          <li class="premium-benefit"><span class="premium-check" aria-hidden="true">✦</span><span>Цвет акцента, фон переписки и компактный режим.</span></li>
+          <li class="premium-benefit"><span class="premium-check" aria-hidden="true">✦</span><span>Анимация сообщений и три набора звуков уведомлений.</span></li>
+          <li class="premium-benefit"><span class="premium-check" aria-hidden="true">✦</span><span>Ранний доступ к новым вариантам оформления.</span></li>
+          <li class="premium-benefit"><span class="premium-check" aria-hidden="true">✦</span><span>Активация после ручной проверки заявки владельцем.</span></li>
         </ul>
-        <p class="premium-note">Подписка и оплата ещё не подключены. Здесь нельзя оформить покупку или списать деньги. Сначала будут настроены безопасный сервер оплаты и проверка подписки.</p>
+        <p class="premium-note">Автоматических списаний нет. Согласуй оплату лично с владельцем; номер карты, коды и чеки не отправляй в приложение. После проверки доступ включается вручную.</p>
         <p class="premium-account-status" id="premiumAccountStatus" role="status" aria-live="polite">Проверяем статус подписки…</p>
-        <div class="premium-price">Стоимость объявим отдельно<small>Никаких скрытых списаний. Оплата — только после явного подтверждения.</small></div>
+        <p class="field-help">Заявка будет привязана к профилю <strong id="premiumRequestUsername">текущего аккаунта</strong>.</p>
+        <p class="premium-request-status" id="premiumRequestStatus" role="status" aria-live="polite"></p>
+        <section class="premium-owner-panel" id="premiumOwnerPanel" hidden aria-label="Управление заявками Premium">
+          <h3>Заявки пользователей</h3>
+          <div id="premiumOwnerRequests" aria-live="polite"></div>
+        </section>
         <div class="dialog-actions">
-          <button class="primary-button" type="button" disabled title="Оплата появится после настройки серверной интеграции">Оплата появится позже</button>
+          <button class="primary-button" id="premiumRequestButton" type="button">Запросить ручную активацию</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="appearanceModal" role="dialog" aria-modal="true" aria-labelledby="appearanceTitle">
+    <section class="dialog appearance-dialog">
+      <div class="dialog-head">
+        <span id="appearanceTitle">Оформление Kastom</span>
+        <button class="icon-button" type="button" data-close="appearanceModal" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <p class="dialog-note">Выбери акцент для чатов. Настройка сохраняется на этом устройстве.</p>
+        <div class="theme-options" role="group" aria-label="Цветовая тема">
+          <button class="theme-option" type="button" data-theme-option="blue" aria-pressed="false">
+            <span class="theme-swatches blue" aria-hidden="true"><i></i><i></i></span>
+            <span><strong>Ледяной синий</strong><small>Классический Kastom</small></span>
+          </button>
+          <button class="theme-option" type="button" data-theme-option="violet" aria-pressed="false">
+            <span class="theme-swatches violet" aria-hidden="true"><i></i><i></i></span>
+            <span><strong>Сумеречный</strong><small>Фиолетовый акцент</small></span>
+          </button>
+          <button class="theme-option" type="button" data-theme-option="mint" aria-pressed="false">
+            <span class="theme-swatches mint" aria-hidden="true"><i></i><i></i></span>
+            <span><strong>Мятный</strong><small>Свежий зелёный</small></span>
+          </button>
+          <button class="theme-option premium-theme" type="button" data-theme-option="gold" aria-pressed="false" disabled>
+            <span class="theme-swatches gold" aria-hidden="true"><i></i><i></i></span>
+            <span><strong>Золотой · Premium</strong><small id="premiumThemeHint">Откроется после активации</small></span>
+          </button>
+          <button class="theme-option premium-theme" type="button" data-theme-option="rose" aria-pressed="false" disabled>
+            <span class="theme-swatches rose" aria-hidden="true"><i></i><i></i></span>
+            <span><strong>Розовый · Premium</strong><small>Тёплый акцент</small></span>
+          </button>
+          <button class="theme-option premium-theme" type="button" data-theme-option="ocean" aria-pressed="false" disabled>
+            <span class="theme-swatches ocean" aria-hidden="true"><i></i><i></i></span>
+            <span><strong>Океан · Premium</strong><small>Холодные оттенки</small></span>
+          </button>
+          <button class="theme-option premium-theme" type="button" data-theme-option="forest" aria-pressed="false" disabled>
+            <span class="theme-swatches forest" aria-hidden="true"><i></i><i></i></span>
+            <span><strong>Лесной · Premium</strong><small>Зелёный акцент</small></span>
+          </button>
+        </div>
+        <section class="premium-preferences" id="premiumPreferences" aria-label="Дополнительные настройки Premium">
+          <div class="premium-preference">
+            <span class="premium-preference-label">Цвет акцента</span>
+            <div class="premium-choice-row" role="group" aria-label="Цвет акцента">
+              <button class="premium-choice" type="button" data-premium-setting="accent" data-value="theme" aria-pressed="false" disabled>По теме</button>
+              <button class="premium-choice premium-accent-choice" type="button" data-premium-setting="accent" data-value="blue" aria-label="Синий" aria-pressed="false" disabled style="--choice-color:#3390ec"><span class="premium-accent-dot"></span></button>
+              <button class="premium-choice premium-accent-choice" type="button" data-premium-setting="accent" data-value="rose" aria-label="Розовый" aria-pressed="false" disabled style="--choice-color:#ed7898"><span class="premium-accent-dot"></span></button>
+              <button class="premium-choice premium-accent-choice" type="button" data-premium-setting="accent" data-value="amber" aria-label="Янтарный" aria-pressed="false" disabled style="--choice-color:#dda94f"><span class="premium-accent-dot"></span></button>
+              <button class="premium-choice premium-accent-choice" type="button" data-premium-setting="accent" data-value="mint" aria-label="Мятный" aria-pressed="false" disabled style="--choice-color:#45c6a4"><span class="premium-accent-dot"></span></button>
+              <button class="premium-choice premium-accent-choice" type="button" data-premium-setting="accent" data-value="violet" aria-label="Сиреневый" aria-pressed="false" disabled style="--choice-color:#a18bff"><span class="premium-accent-dot"></span></button>
+              <button class="premium-choice premium-accent-choice" type="button" data-premium-setting="accent" data-value="cyan" aria-label="Бирюзовый" aria-pressed="false" disabled style="--choice-color:#55c5d6"><span class="premium-accent-dot"></span></button>
+            </div>
+          </div>
+          <div class="premium-preference">
+            <span class="premium-preference-label">Фон переписки</span>
+            <div class="premium-choice-row" role="group" aria-label="Фон переписки">
+              <button class="premium-choice" type="button" data-premium-setting="wallpaper" data-value="none" aria-pressed="false" disabled>Без фона</button>
+              <button class="premium-choice" type="button" data-premium-setting="wallpaper" data-value="grid" aria-pressed="false" disabled>Сетка</button>
+              <button class="premium-choice" type="button" data-premium-setting="wallpaper" data-value="diagonal" aria-pressed="false" disabled>Линии</button>
+              <button class="premium-choice" type="button" data-premium-setting="wallpaper" data-value="aurora" aria-pressed="false" disabled>Север</button>
+            </div>
+          </div>
+          <div class="premium-preference">
+            <span class="premium-preference-label">Плотность сообщений</span>
+            <div class="premium-choice-row" role="group" aria-label="Плотность сообщений">
+              <button class="premium-choice" type="button" data-premium-setting="density" data-value="comfortable" aria-pressed="false" disabled>Комфортно</button>
+              <button class="premium-choice" type="button" data-premium-setting="density" data-value="compact" aria-pressed="false" disabled>Компактно</button>
+            </div>
+          </div>
+          <div class="premium-preference">
+            <span class="premium-preference-label">Звуки уведомлений</span>
+            <div class="premium-choice-row" role="group" aria-label="Набор звуков">
+              <button class="premium-choice" type="button" data-premium-setting="sound" data-value="classic" aria-pressed="false" disabled>Классика</button>
+              <button class="premium-choice" type="button" data-premium-setting="sound" data-value="soft" aria-pressed="false" disabled>Мягкие</button>
+              <button class="premium-choice" type="button" data-premium-setting="sound" data-value="digital" aria-pressed="false" disabled>Цифровые</button>
+            </div>
+          </div>
+          <label class="premium-motion-toggle"><input id="premiumMotionToggle" type="checkbox" disabled><span>Анимация появления сообщений</span></label>
+        </section>
+        <div class="dialog-actions">
+          <button class="text-button" type="button" data-close="appearanceModal">Готово</button>
+          <button class="primary-button" type="button" id="openPremiumFromThemes">Открыть Premium</button>
         </div>
       </div>
     </section>
@@ -940,6 +1114,55 @@
     let pushRegistration = null;
     let emailCodeSent = false;
     let emailCodeAddress = "";
+    let emailResendSeconds = 0;
+    let emailResendTimer = null;
+    let isPremiumActive = false;
+    const THEME_PREFERENCE_KEY = "kastom-theme";
+    const AVAILABLE_THEMES = ["blue", "violet", "mint", "gold", "rose", "ocean", "forest"];
+    const PREMIUM_THEMES = ["gold", "rose", "ocean", "forest"];
+    const THEME_META_COLORS = { blue: "#17212b", violet: "#201a34", mint: "#142b28", gold: "#30291e", rose: "#30232a", ocean: "#1b303a", forest: "#263426" };
+    const ACCENT_PRESETS = {
+      blue: ["#3390ec", "#2b5278"], rose: ["#ed7898", "#794052"], amber: ["#dda94f", "#715522"],
+      mint: ["#45c6a4", "#236657"], violet: ["#a18bff", "#53447f"], cyan: ["#55c5d6", "#286575"]
+    };
+    const PREMIUM_PREFERENCE_KEYS = {
+      accent: "kastom-premium-accent", wallpaper: "kastom-premium-wallpaper",
+      density: "kastom-premium-density", motion: "kastom-premium-motion", sound: "kastom-premium-sound"
+    };
+    const SOUND_PACKS = {
+      classic: {
+        sent: [[660, 0, 0.085], [880, 0.07, 0.12]], incoming: [[784, 0, 0.13], [988, 0.12, 0.2]],
+        ring: [[523, 0, 0.3], [659, 0.32, 0.3]], ringback: [[392, 0, 0.42], [494, 0.44, 0.42]]
+      },
+      soft: {
+        sent: [[523, 0, 0.12], [659, 0.1, 0.16]], incoming: [[659, 0, 0.2], [784, 0.18, 0.24]],
+        ring: [[440, 0, 0.38], [554, 0.4, 0.38]], ringback: [[349, 0, 0.5], [440, 0.52, 0.5]]
+      },
+      digital: {
+        sent: [[880, 0, 0.055], [1175, 0.055, 0.08]], incoming: [[988, 0, 0.09], [1318, 0.1, 0.13]],
+        ring: [[659, 0, 0.19], [880, 0.2, 0.19]], ringback: [[494, 0, 0.28], [659, 0.3, 0.28]]
+      }
+    };
+    const readPremiumChoice = (key, values, fallback) => {
+      try {
+        const saved = localStorage.getItem(key);
+        return values.includes(saved) ? saved : fallback;
+      } catch (error) {
+        console.warn("Не удалось загрузить настройку Premium:", error);
+        return fallback;
+      }
+    };
+    let activeAccent = readPremiumChoice(PREMIUM_PREFERENCE_KEYS.accent, ["theme", ...Object.keys(ACCENT_PRESETS)], "theme");
+    let activeWallpaper = readPremiumChoice(PREMIUM_PREFERENCE_KEYS.wallpaper, ["none", "grid", "diagonal", "aurora"], "none");
+    let activeDensity = readPremiumChoice(PREMIUM_PREFERENCE_KEYS.density, ["comfortable", "compact"], "comfortable");
+    let activeSoundPack = readPremiumChoice(PREMIUM_PREFERENCE_KEYS.sound, Object.keys(SOUND_PACKS), "classic");
+    let messageAnimations = true;
+    try {
+      messageAnimations = localStorage.getItem(PREMIUM_PREFERENCE_KEYS.motion) !== "false";
+    } catch (error) {
+      console.warn("Не удалось загрузить настройку анимации:", error);
+    }
+    let activeTheme = "blue";
     let callReturnFocus = null;
     const seenCallSignalIds = new Set();
     const attachmentUrlCache = new Map();
@@ -953,6 +1176,15 @@
     } catch (error) {
       console.error("Не удалось загрузить настройку звуков:", error);
     }
+    try {
+      const savedTheme = localStorage.getItem(THEME_PREFERENCE_KEY);
+      if (AVAILABLE_THEMES.includes(savedTheme)) activeTheme = savedTheme;
+    } catch (error) {
+      console.error("Не удалось загрузить тему Kastom:", error);
+    }
+    document.body.dataset.theme = activeTheme;
+    document.querySelector('meta[name="theme-color"]').content = THEME_META_COLORS[activeTheme];
+    applyPremiumPreferences();
 
     const app = document.getElementById("app");
     const chatList = document.getElementById("chatList");
@@ -987,6 +1219,79 @@
 
     function setError(id, message) {
       document.getElementById(id).textContent = message || "";
+    }
+
+    function applyPremiumPreferences() {
+      document.body.dataset.wallpaper = isPremiumActive ? activeWallpaper : "none";
+      document.body.dataset.density = isPremiumActive ? activeDensity : "comfortable";
+      document.body.dataset.motion = isPremiumActive && !messageAnimations ? "off" : "on";
+      const accent = isPremiumActive ? ACCENT_PRESETS[activeAccent] : null;
+      if (accent) {
+        document.body.style.setProperty("--blue", accent[0]);
+        document.body.style.setProperty("--outgoing", accent[1]);
+      } else {
+        document.body.style.removeProperty("--blue");
+        document.body.style.removeProperty("--outgoing");
+      }
+    }
+
+    function savePremiumPreferences() {
+      try {
+        localStorage.setItem(PREMIUM_PREFERENCE_KEYS.accent, activeAccent);
+        localStorage.setItem(PREMIUM_PREFERENCE_KEYS.wallpaper, activeWallpaper);
+        localStorage.setItem(PREMIUM_PREFERENCE_KEYS.density, activeDensity);
+        localStorage.setItem(PREMIUM_PREFERENCE_KEYS.motion, String(messageAnimations));
+        localStorage.setItem(PREMIUM_PREFERENCE_KEYS.sound, activeSoundPack);
+      } catch (error) {
+        console.error("Не удалось сохранить настройки Premium:", error);
+        showToast("Не удалось сохранить настройки на этом устройстве.");
+      }
+    }
+
+    function updatePremiumPreferenceControls() {
+      document.querySelectorAll("[data-premium-setting]").forEach(button => {
+        const setting = button.dataset.premiumSetting;
+        const selected = setting === "accent" ? activeAccent
+          : setting === "wallpaper" ? activeWallpaper
+            : setting === "density" ? activeDensity : activeSoundPack;
+        button.disabled = !isPremiumActive;
+        button.setAttribute("aria-pressed", String(button.dataset.value === selected));
+      });
+      const motionToggle = document.getElementById("premiumMotionToggle");
+      motionToggle.disabled = !isPremiumActive;
+      motionToggle.checked = messageAnimations;
+    }
+
+    function updateThemeOptions() {
+      applyPremiumPreferences();
+      document.querySelectorAll(".theme-option").forEach(button => {
+        const theme = button.dataset.themeOption;
+        button.setAttribute("aria-pressed", String(theme === activeTheme));
+        button.disabled = PREMIUM_THEMES.includes(theme) && !isPremiumActive;
+      });
+      document.getElementById("premiumThemeHint").textContent = isPremiumActive
+        ? "Золотая тема разблокирована"
+        : "Откроется после активации";
+      updatePremiumPreferenceControls();
+    }
+
+    function setTheme(theme) {
+      if (!AVAILABLE_THEMES.includes(theme)) {
+        throw new Error(`Неизвестная тема Kastom: ${theme}`);
+      }
+      if (PREMIUM_THEMES.includes(theme) && !isPremiumActive) {
+        showToast("Тема доступна после ручной активации Premium.");
+        return;
+      }
+      activeTheme = theme;
+      document.body.dataset.theme = theme;
+      document.querySelector('meta[name="theme-color"]').content = THEME_META_COLORS[theme];
+      updateThemeOptions();
+      try {
+        localStorage.setItem(THEME_PREFERENCE_KEY, theme);
+      } catch (error) {
+        console.error("Не удалось сохранить тему Kastom:", error);
+      }
     }
 
     function profileName() {
@@ -1376,6 +1681,14 @@
         document.getElementById("sidebarProfileName").textContent = profileName();
         document.getElementById("accountBadge").textContent = "Аккаунт";
         await loadConversations();
+        refreshPremiumStatus().catch(error => {
+          console.error("Не удалось обновить настройки Premium:", error);
+          isPremiumActive = false;
+          document.getElementById("premiumAccountStatus").textContent = `Не удалось получить статус: ${error.message}`;
+          document.getElementById("premiumRequestStatus").textContent = "Не удалось проверить заявку.";
+          updateThemeOptions();
+          if (PREMIUM_THEMES.includes(activeTheme)) setTheme("blue");
+        });
         const requestedConversation = new URLSearchParams(location.search).get("conversation");
         if (requestedConversation && chats.some(chat => chat.id === requestedConversation)) {
           await selectChat(requestedConversation);
@@ -1785,12 +2098,7 @@
 
     function playSound(kind) {
       if (!soundsEnabled) return;
-      const notes = {
-        sent: [[660, 0, 0.085], [880, 0.07, 0.12]],
-        incoming: [[784, 0, 0.13], [988, 0.12, 0.2]],
-        ring: [[523, 0, 0.3], [659, 0.32, 0.3]],
-        ringback: [[392, 0, 0.42], [494, 0.44, 0.42]]
-      }[kind];
+      const notes = SOUND_PACKS[activeSoundPack]?.[kind];
       if (notes) notes.forEach(note => playTone(...note));
     }
 
@@ -1842,9 +2150,31 @@
 
     async function refreshPremiumStatus() {
       const status = document.getElementById("premiumAccountStatus");
+      const requestStatus = document.getElementById("premiumRequestStatus");
+      const requestButton = document.getElementById("premiumRequestButton");
+      const ownerPanel = document.getElementById("premiumOwnerPanel");
+      ownerPanel.hidden = true;
+      requestStatus.classList.remove("success");
+      document.getElementById("premiumRequestUsername").textContent = currentProfile?.username
+        ? `@${currentProfile.username}`
+        : "текущего аккаунта";
       if (isDemoMode || !currentUser || !supabaseClient) {
-        status.textContent = "Демо-режим: подписка не подключена.";
+        isPremiumActive = false;
+        status.textContent = "Для Premium нужен аккаунт Kastom.";
+        requestStatus.textContent = "Заявки доступны после подключения Supabase и применения актуальной schema.sql.";
+        requestButton.disabled = true;
+        requestButton.textContent = "Сначала настройте аккаунт";
+        updateThemeOptions();
+        if (PREMIUM_THEMES.includes(activeTheme)) setTheme("blue");
         return;
+      }
+      const { data: isOwner, error: ownerError } = await supabaseClient.rpc("is_app_owner");
+      if (!ownerError && isOwner) {
+        ownerPanel.hidden = false;
+        loadPremiumOwnerRequests().catch(error => {
+          console.error("Не удалось загрузить Premium-заявки:", error);
+          document.getElementById("premiumOwnerRequests").textContent = `Не удалось загрузить заявки: ${error.message}`;
+        });
       }
       status.textContent = "Проверяем статус подписки…";
       const { data, error } = await supabaseClient.from("user_subscriptions")
@@ -1852,29 +2182,147 @@
         .eq("user_id", currentUser.id)
         .maybeSingle();
       if (error) {
+        isPremiumActive = false;
         console.error("Не удалось проверить Premium:", error);
         status.textContent = `Не удалось получить статус: ${error.message}`;
+      } else {
+        const periodEnd = data?.current_period_end ? new Date(data.current_period_end) : null;
+        isPremiumActive = data?.status === "active" && (!periodEnd || periodEnd.getTime() > Date.now());
+        if (isPremiumActive) {
+          const expiry = periodEnd
+            ? ` · до ${new Intl.DateTimeFormat("ru", { dateStyle: "medium" }).format(periodEnd)}`
+            : "";
+          status.textContent = `Premium активен${expiry}`;
+        } else if (data?.status === "trialing") {
+          status.textContent = "Пробный период.";
+        } else if (data?.status === "past_due") {
+          status.textContent = "Ожидается подтверждение оплаты.";
+        } else if (data?.status === "canceled") {
+          status.textContent = "Подписка отменена.";
+        } else if (data?.status === "active") {
+          status.textContent = "Срок подписки закончился.";
+        } else {
+          status.textContent = "Подписка не активна.";
+        }
+      }
+      updateThemeOptions();
+      if (!isPremiumActive && PREMIUM_THEMES.includes(activeTheme)) setTheme("blue");
+
+      const { data: request, error: requestError } = await supabaseClient.from("premium_requests")
+        .select("status")
+        .eq("user_id", currentUser.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (requestError) {
+        console.error("Не удалось проверить заявку Premium:", requestError);
+        requestStatus.textContent = requestError.code === "PGRST205" || requestError.code === "42P01"
+          ? "Таблица заявок ещё не создана. Выполни актуальный supabase/schema.sql в Supabase → SQL Editor."
+          : `Не удалось проверить заявку: ${requestError.message}`;
+        requestButton.disabled = true;
+        requestButton.textContent = "Заявка пока недоступна";
         return;
       }
-      if (!data || data.status === "inactive") {
-        status.textContent = "Подписка не активна.";
+
+      requestStatus.classList.remove("success");
+      if (isPremiumActive) {
+        requestStatus.classList.add("success");
+        requestStatus.textContent = "Доступ активирован владельцем.";
+      } else if (request?.status === "pending") {
+        requestStatus.textContent = "Заявка отправлена и ожидает ручной проверки.";
+      } else if (request?.status === "approved") {
+        requestStatus.textContent = "Заявка одобрена. Доступ появится после активации владельцем.";
+      } else if (request?.status === "rejected") {
+        requestStatus.textContent = "Предыдущая заявка отклонена. Если это ошибка, свяжитесь с владельцем.";
+      } else {
+        requestStatus.textContent = "После согласования условий отправь заявку — номер телефона в приложении не запрашивается.";
+      }
+      const requestHandled = request?.status === "pending" || request?.status === "approved";
+      requestButton.disabled = isPremiumActive || requestHandled;
+      requestButton.textContent = isPremiumActive
+        ? "Premium активен"
+        : request?.status === "pending"
+          ? "Заявка на рассмотрении"
+          : request?.status === "approved"
+            ? "Заявка одобрена"
+            : "Запросить ручную активацию";
+    }
+
+    async function loadPremiumOwnerRequests() {
+      const container = document.getElementById("premiumOwnerRequests");
+      const { data: requests, error } = await supabaseClient.from("premium_requests")
+        .select("id, user_id, created_at")
+        .eq("status", "pending")
+        .order("created_at", { ascending: true })
+        .limit(50);
+      if (error) throw error;
+      if (!requests?.length) {
+        container.textContent = "Ожидающих заявок нет.";
         return;
       }
-      const labels = {
-        trialing: "Пробный период",
-        active: "Premium активен",
-        past_due: "Ожидается подтверждение оплаты",
-        canceled: "Подписка отменена"
-      };
-      const periodEnd = data.current_period_end ? new Date(data.current_period_end) : null;
-      if (data.status === "active" && periodEnd && periodEnd.getTime() <= Date.now()) {
-        status.textContent = "Срок подписки закончился.";
+      const userIds = [...new Set(requests.map(request => request.user_id))];
+      const { data: profiles, error: profilesError } = await supabaseClient.from("profiles")
+        .select("id, username, display_name")
+        .in("id", userIds);
+      if (profilesError) throw profilesError;
+      const profilesById = new Map((profiles || []).map(item => [item.id, item]));
+      container.innerHTML = requests.map(request => {
+        const applicant = profilesById.get(request.user_id);
+        const name = applicant?.display_name || "Пользователь";
+        const username = applicant?.username ? `@${applicant.username}` : "username не задан";
+        return `<div class="premium-owner-request">
+          <span class="premium-owner-request-copy"><strong>${safeText(name)}</strong><small>${safeText(username)}</small></span>
+          <button class="premium-owner-action approve" type="button" data-premium-action="approve" data-request-id="${safeText(request.id)}">Одобрить</button>
+          <button class="premium-owner-action reject" type="button" data-premium-action="reject" data-request-id="${safeText(request.id)}">Отклонить</button>
+        </div>`;
+      }).join("");
+    }
+
+    async function reviewPremiumRequest(requestId, action) {
+      if (!currentUser || !["approve", "reject"].includes(action)) return;
+      document.getElementById("premiumOwnerRequests").textContent = "Обновляем заявку…";
+      const { error } = await supabaseClient.rpc("review_premium_request", {
+        p_request_id: requestId,
+        p_approve: action === "approve",
+        p_days: 30
+      });
+      if (error) throw error;
+      await refreshPremiumStatus();
+    }
+
+    async function submitPremiumRequest() {
+      const button = document.getElementById("premiumRequestButton");
+      const status = document.getElementById("premiumRequestStatus");
+      if (isDemoMode || !currentUser || !supabaseClient) {
+        status.textContent = "Войди через Supabase, чтобы отправить заявку.";
         return;
       }
-      const expiry = periodEnd
-        ? ` · до ${new Intl.DateTimeFormat("ru", { dateStyle: "medium" }).format(periodEnd)}`
-        : "";
-      status.textContent = `${labels[data.status] || "Статус подписки"}${expiry}`;
+      button.disabled = true;
+      status.classList.remove("success");
+      status.textContent = "Отправляем заявку…";
+      try {
+        const { error } = await supabaseClient.from("premium_requests")
+          .insert({ user_id: currentUser.id });
+        if (error) throw error;
+        status.classList.add("success");
+        status.textContent = "Заявка отправлена. Владелец проверит её вручную.";
+        button.textContent = "Заявка на рассмотрении";
+      } catch (error) {
+        console.error("Не удалось отправить заявку Premium:", error);
+        if (error.code === "23505") {
+          status.textContent = "У тебя уже есть заявка на рассмотрении.";
+          button.textContent = "Заявка на рассмотрении";
+        } else if (error.code === "PGRST205" || error.code === "42P01") {
+          status.textContent = "Таблица заявок ещё не создана. Выполни актуальный supabase/schema.sql в Supabase → SQL Editor.";
+          button.disabled = true;
+          return;
+        } else {
+          status.textContent = `Не удалось отправить заявку: ${error.message}`;
+          button.disabled = false;
+          return;
+        }
+      }
+      button.disabled = true;
     }
 
     function currentTime() {
@@ -2326,11 +2774,55 @@
       if (event.target.id === "imageViewer") closeImageViewer();
     });
     document.getElementById("backButton").addEventListener("click", () => app.classList.remove("chat-open"));
-    document.getElementById("menuButton").addEventListener("click", () => document.getElementById("profileButton").click());
+    document.getElementById("themeButton").addEventListener("click", () => {
+      document.getElementById("appearanceModal").classList.add("open");
+      refreshPremiumStatus();
+    });
+    document.querySelectorAll(".theme-option").forEach(button => {
+      button.addEventListener("click", () => setTheme(button.dataset.themeOption));
+    });
+    document.getElementById("premiumPreferences").addEventListener("click", event => {
+      const button = event.target.closest("[data-premium-setting]");
+      if (!button || !isPremiumActive) return;
+      const { premiumSetting: setting, value } = button.dataset;
+      if (setting === "accent" && (value === "theme" || Object.hasOwn(ACCENT_PRESETS, value))) activeAccent = value;
+      if (setting === "wallpaper" && ["none", "grid", "diagonal", "aurora"].includes(value)) activeWallpaper = value;
+      if (setting === "density" && ["comfortable", "compact"].includes(value)) activeDensity = value;
+      if (setting === "sound" && Object.hasOwn(SOUND_PACKS, value)) activeSoundPack = value;
+      applyPremiumPreferences();
+      savePremiumPreferences();
+      updatePremiumPreferenceControls();
+      if (setting === "sound") playSound("sent");
+    });
+    document.getElementById("premiumMotionToggle").addEventListener("change", event => {
+      if (!isPremiumActive) {
+        event.currentTarget.checked = messageAnimations;
+        return;
+      }
+      messageAnimations = event.currentTarget.checked;
+      applyPremiumPreferences();
+      savePremiumPreferences();
+    });
+    document.getElementById("openPremiumFromThemes").addEventListener("click", () => {
+      document.getElementById("appearanceModal").classList.remove("open");
+      document.getElementById("premiumModal").classList.add("open");
+      refreshPremiumStatus();
+    });
     document.getElementById("chatMenuButton").addEventListener("click", () => showToast("Настройки чата — демо-функция."));
     document.getElementById("premiumButton").addEventListener("click", () => {
       document.getElementById("premiumModal").classList.add("open");
       refreshPremiumStatus();
+    });
+    document.getElementById("premiumRequestButton").addEventListener("click", submitPremiumRequest);
+    document.getElementById("premiumOwnerRequests").addEventListener("click", event => {
+      const button = event.target.closest("[data-premium-action]");
+      if (button) reviewPremiumRequest(button.dataset.requestId, button.dataset.premiumAction).catch(error => {
+        console.error("Не удалось обработать заявку Premium:", error);
+        document.getElementById("premiumOwnerRequests").textContent = `Не удалось обработать заявку: ${error.message}`;
+      });
+    });
+    document.getElementById("appearanceModal").addEventListener("click", event => {
+      if (event.target.id === "appearanceModal") event.currentTarget.classList.remove("open");
     });
 
     function finishAuthRedirect() {
@@ -2341,6 +2833,22 @@
       if (returnPath && validProfileReturnPath) location.href = `./${returnPath}`;
     }
 
+    function normalizeAuthUsername(inputId, errorId) {
+      const username = document.getElementById(inputId).value.trim().replace(/^@/, "").toLowerCase();
+      if (!/^[a-zA-Z0-9_]{3,24}$/.test(username)) {
+        setError(errorId, "Имя пользователя: 3–24 латинских буквы, цифры или подчёркивание.");
+        return null;
+      }
+      return username;
+    }
+
+    async function saveRegisteredUsername(user, username) {
+      const { error } = await supabaseClient.from("profiles")
+        .update({ username })
+        .eq("id", user.id);
+      if (error) throw error;
+    }
+
     document.getElementById("authForm").addEventListener("submit", async event => {
       event.preventDefault();
       setError("authError", "");
@@ -2349,10 +2857,13 @@
       try {
         if (!supabaseClient) throw new Error("Не удалось подключиться к Supabase. Проверьте интернет и обновите страницу.");
         const displayName = document.getElementById("authDisplayName").value.trim() || "Гость";
+        const username = normalizeAuthUsername("authUsername", "authError");
+        if (!username) return;
         const { data, error } = await supabaseClient.auth.signInAnonymously({
-          options: { data: { display_name: displayName } }
+          options: { data: { display_name: displayName, username } }
         });
         if (error) throw error;
+        await saveRegisteredUsername(data.user, username);
         await handleSignedIn(data.user);
         finishAuthRedirect();
       } catch (error) {
@@ -2379,9 +2890,11 @@
     document.getElementById("emailAuthBackButton").addEventListener("click", () => {
       emailCodeSent = false;
       emailCodeAddress = "";
+      resetEmailResendCooldown();
       document.getElementById("authEmailCode").value = "";
       document.getElementById("authEmailCode").disabled = true;
       document.getElementById("authEmailCode").required = false;
+      document.getElementById("authEmailUsername").required = true;
       document.getElementById("authCodeFields").hidden = true;
       document.getElementById("authEmailNameField").hidden = false;
       document.getElementById("emailAuthSubmit").textContent = "Отправить код";
@@ -2399,9 +2912,11 @@
 
     async function requestEmailCode(email) {
       const displayName = document.getElementById("authEmailDisplayName").value.trim() || email.split("@")[0];
+      const username = normalizeAuthUsername("authEmailUsername", "emailAuthError");
+      if (!username) throw new Error("Проверьте имя пользователя.");
       const { error } = await supabaseClient.auth.signInWithOtp({
         email,
-        options: { shouldCreateUser: true, data: { display_name: displayName } }
+        options: { shouldCreateUser: true, data: { display_name: displayName, username } }
       });
       if (error) throw error;
     }
@@ -2422,11 +2937,13 @@
           emailCodeAddress = email;
           document.getElementById("authEmail").readOnly = true;
           document.getElementById("authEmailNameField").hidden = true;
+          document.getElementById("authEmailUsername").required = false;
           document.getElementById("authCodeFields").hidden = false;
           codeInput.disabled = false;
           codeInput.required = true;
           submit.textContent = "Подтвердить код";
           document.getElementById("emailAuthResendButton").hidden = false;
+          startEmailResendCooldown();
           document.getElementById("authTitle").textContent = "Проверьте почту";
           document.getElementById("authDescription").textContent = `Мы отправили код на ${email}. Введите его ниже, чтобы продолжить.`;
           codeInput.focus();
@@ -2441,6 +2958,8 @@
           });
           if (error) throw error;
           if (!data.user) throw new Error("Код подтверждён, но аккаунт не вернулся. Попробуйте войти снова.");
+          const username = document.getElementById("authEmailUsername").value.trim().replace(/^@/, "").toLowerCase();
+          await saveRegisteredUsername(data.user, username);
           await handleSignedIn(data.user);
           finishAuthRedirect();
         }
@@ -2455,6 +2974,35 @@
     document.getElementById("authEmailCode").addEventListener("input", event => {
       event.target.value = event.target.value.replace(/\D/g, "").slice(0, 8);
     });
+
+    function startEmailResendCooldown(seconds = 60) {
+      clearInterval(emailResendTimer);
+      const button = document.getElementById("emailAuthResendButton");
+      emailResendSeconds = seconds;
+      button.disabled = true;
+      button.textContent = `Повторить через ${emailResendSeconds} с`;
+      emailResendTimer = setInterval(() => {
+        emailResendSeconds -= 1;
+        if (emailResendSeconds <= 0) {
+          clearInterval(emailResendTimer);
+          emailResendTimer = null;
+          emailResendSeconds = 0;
+          button.disabled = false;
+          button.textContent = "Отправить код повторно";
+          return;
+        }
+        button.textContent = `Повторить через ${emailResendSeconds} с`;
+      }, 1000);
+    }
+
+    function resetEmailResendCooldown() {
+      clearInterval(emailResendTimer);
+      emailResendTimer = null;
+      emailResendSeconds = 0;
+      const button = document.getElementById("emailAuthResendButton");
+      button.disabled = false;
+      button.textContent = "Отправить код повторно";
+    }
 
     document.getElementById("emailAuthResendButton").addEventListener("click", async event => {
       const button = event.currentTarget;
@@ -2473,11 +3021,12 @@
         errorElement.classList.add("auth-success");
         setError("emailAuthError", `Новый код отправлен на ${email}. Проверьте также папку «Спам».`);
         document.getElementById("authEmailCode").focus();
+        startEmailResendCooldown();
       } catch (error) {
         console.error("Не удалось повторно отправить код:", error);
         setError("emailAuthError", error.message || "Не удалось отправить код повторно.");
       } finally {
-        button.disabled = false;
+        if (emailResendSeconds === 0) button.disabled = false;
       }
     });
 
@@ -3014,6 +3563,7 @@
         }
         document.getElementById("newChatModal").classList.remove("open");
         document.getElementById("premiumModal").classList.remove("open");
+        document.getElementById("appearanceModal").classList.remove("open");
         emojiPicker.classList.remove("open");
         document.getElementById("emojiButton").setAttribute("aria-expanded", "false");
         if (callModal.classList.contains("open")) finishCall(true, Boolean(activeCall?.incoming && !activeCall?.accepted));
@@ -3021,7 +3571,11 @@
     });
 
     renderEmojis();
+    updateThemeOptions();
     if (isDemoMode) {
+      isPremiumActive = false;
+      updateThemeOptions();
+      if (PREMIUM_THEMES.includes(activeTheme)) setTheme("blue");
       try {
         const saved = JSON.parse(localStorage.getItem("messenger-prototype-chats") || "null");
         if (Array.isArray(saved) && saved.length) chats = saved;
